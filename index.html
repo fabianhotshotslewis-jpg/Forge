@@ -35,6 +35,7 @@ h1,h2,h3{font-family:"Sofia Sans Condensed","Arial Narrow",sans-serif;font-weigh
 .si[aria-current=true]{background:rgba(255,255,255,.12);color:#fff;box-shadow:inset 3px 0 0 #3ddc97}
 .sproj{margin-top:10px;border-top:1px solid rgba(255,255,255,.1);padding-top:6px}
 .sname{font:800 20px/1.1 "Sofia Sans Condensed",sans-serif;color:#fff;padding:0 10px;overflow-wrap:anywhere}.ssub{font-size:12px;color:#8fb5a3;padding:3px 10px 8px}
+.slo{color:rgba(255,255,255,.7)}.slo span{display:flex;flex-direction:column;line-height:1.2}.slo small{font-size:11px;font-weight:500;opacity:.65;overflow:hidden;text-overflow:ellipsis;max-width:170px}
 .sfoot{margin-top:auto;border-top:1px solid rgba(255,255,255,.1);padding-top:8px;display:flex;align-items:center;gap:6px}
 .sdot{width:9px;height:9px;border-radius:50%;background:#6b8a7b;flex:none;margin-right:8px}.sdot[data-s=ok]{background:#3ddc97}.sdot[data-s=warn]{background:#f5c542}
 .mbar{display:none}
@@ -298,8 +299,12 @@ const TEMPLATES={
   ['Bill 5 — Walling',['A08','A09']],['Bill 6 — Roofing',['A13','A43','A12','A40','A41','A42']],['Bill 7 — Finishes',['A10','A11','A36','A14','A45','A47']],
   ['Bill 8 — Doors & windows',['A51','A52','A53','A19']],['Bill 9 — Plumbing & drainage',['A54','A55','A56','A57','A58','A59','A60']],['Bill 10 — Electrical',['A61','A62','A63','A64','A71']],
   ['Bill 11 — External works',['A66','A65','A67','A68','A69','A70']],['Bill 12 — Provisional sums',[]]]}};
+// Preliminaries are priced as lump sums (contractors don't break them out by duration): fixed amount, qty 1 Item.
+function toLump(it,q,e){const a=it.asm&&AM[it.asm];const r=a?asmCost(a,(e&&e.adj)||{}):itemRate(it,e);const tot=rnd(r.T*q,2);
+ return Object.assign(it,{unit:'Item',qty:tot?1:0,rate:tot,asm:null,tl:false,src:'qty',split:r.T?{L:rnd(r.L/r.T*100,1),M:rnd(r.M/r.T*100,1),P:rnd(r.P/r.T*100,1),S:rnd(r.S/r.T*100,1)}:{L:0,M:0,P:0,S:100}})}
+function lumpPrelims(e){let n=0;(e.sections||[]).forEach(s=>(s.items||[]).forEach(it=>{if(it.tl){const q=num(e.dur)&&durQty(it,e)!=null?durQty(it,e):num(it.qty);toLump(it,q,e);n++}}));return n}
 function fromTemplate(key){const T=TEMPLATES[key];if(!T)return[];return T.bills.map(([name,list])=>{let k=0;const items=list.map(x=>{const[id,q]=Array.isArray(x)?x:[x,0];const a=AM[id];if(!a)return null;
-  return newItem({ref:String.fromCharCode(65+(k++%26)),desc:a.name,unit:a.unit,qty:q,asm:a.id,tl:/Preliminaries/.test(name)&&/^(month|week)$/.test(a.unit)})}).filter(Boolean);
+  const it=newItem({ref:String.fromCharCode(65+(k++%26)),desc:a.name,unit:a.unit,qty:q,asm:a.id});return /Preliminaries/.test(name)?toLump(it,q,null):it}).filter(Boolean);
  if(/Provisional/.test(name))items.push(newItem({ref:'A',desc:'Provisional sum for unforeseen works',unit:'sum',qty:1,rate:0,kind:'ps'}),newItem({ref:'B',desc:'Prime cost sum for specialist supply (e.g. water tank & pump)',unit:'sum',qty:1,rate:0,kind:'pc'}));
  return{id:uid(),name,items}})}
 const newItem=o=>Object.assign({id:uid(),ref:'',desc:'',unit:'',qty:0,src:'qty',dims:[],tk:[],asm:null,rate:0,split:{L:0,M:0,P:0,S:100},note:'',kind:'',tl:false,pcp:10},o);
@@ -425,14 +430,14 @@ const ICO={home:IC('<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="
  ws:IC('<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>'),tk:IC('<path d="M3 17l6-6 4 4 8-8"/><path d="M3 21h18"/><circle cx="9" cy="11" r="1.4"/><circle cx="13" cy="15" r="1.4"/>'),sum:IC('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'),
  rs:IC('<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/>'),td:IC('<path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6l1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17"/>'),
  set:IC('<circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/>'),
- x:IC('<path d="M6 6l12 12M18 6L6 18"/>')};
+ x:IC('<path d="M6 6l12 12M18 6L6 18"/>'),out:IC('<path d="M15 4h4v16h-4"/><path d="M10 8l-4 4 4 4"/><path d="M6 12h10"/>')};
 function navHTML(e){const I=(v,l,ic)=>`<button class="si" data-act="view" data-v="${v}" aria-current="${(VIEW===v&&!(v==='lib'&&LIBTAB==='bank'))||(v==='bank'&&VIEW==='lib'&&LIBTAB==='bank')}">${ICO[ic||v]}<span>${l}</span></button>`;
  return `<button class="sbrand" data-act="view" data-v="home" aria-label="TALLYMARK home">${LOGO}<span>TALLYMARK</span></button>
  ${I('home','Home')}${I('lib','Cost library')}${I('bank','Rate bank')}
  ${e?`<div class="sproj"><div class="slab">Open project</div><div class="sname">${esc(e.name)}</div><div class="ssub">${esc([e.client,e.loc].filter(Boolean).join(' · ')||(e.mode==='qs'?'QS pre-tender estimate':'Contractor bid'))}</div>
   ${I('ws','Bill of quantities')}${I('tk','Takeoff')}${I('sum','Summary')}${I('rs','Resources')}${I('td',e.mode==='qs'?'Tenders':'Sub quotes')}
   <button class="si" data-act="closeproj" style="color:#8fb5a3;font-size:13px;min-height:34px">${ICO.x}<span>Close project</span></button></div>`:''}
- <div class="sfoot">${I('set','Settings')}<span class="sdot" id="sync" title="${esc(SYNC)}" data-s="${syncState()}"></span></div>`}
+ <div class="sfoot">${I('set','Settings')}<span class="sdot" id="sync" title="${esc(SYNC)}" data-s="${syncState()}"></span></div>${STANDALONE?`<button class="si slo" data-act="logout">${ICO.out}<span>Log out${SBUSER&&SBUSER.email?`<small>${esc(SBUSER.email)}</small>`:''}</span></button>`:''}`}
 const syncState=()=>/Synced|Saved to cloud/.test(SYNC)?'ok':/refused|Offline|failed|full|again/.test(SYNC)?'warn':'';
 
 /* ---------- HOME ---------- */
@@ -949,6 +954,53 @@ function exportXLSX(e){if(!window.XLSX){toast('Spreadsheet writer still loading'
  XLSX.utils.book_append_sheet(wb,sheet(sumAOA(e,c),[38,18]),'Summary');XLSX.utils.book_append_sheet(wb,sheet(bqAOA(e,c),[8,60,12,8,14,16]),'Bill of quantities');
  XLSX.utils.book_append_sheet(wb,sheet(buAOA(e),[8,44,10,8,9,12,14]),'Rate build-ups');{const{rows}=resSched(e);const aoa=[['RESOURCE SCHEDULE'],[],['Type','Code','Resource','Quantity','Unit','Rate (J$)','Cost (J$)']];rows.forEach(g=>aoa.push([TY[g.r.type],g.r.code,g.r.name,rnd(g.q,2),g.r.unit,num(g.r.rate),rnd(g.cost,2)]));XLSX.utils.book_append_sheet(wb,sheet(aoa,[12,8,44,12,8,12,14]),'Resources')}if(e.tenders.length)XLSX.utils.book_append_sheet(wb,sheet(tdAOA(e,c),[8,50,10,8,16,...e.tenders.flatMap(()=>[14,8])]),'Tender comparison');
  dl(fname(e,'xlsx'),XLSX.write(wb,{bookType:'xlsx',type:'array'}))}
+/* ---------- PDF export (real text PDF: jsPDF + AutoTable, loaded on first use) ---------- */
+async function pdfLib(){if(window.jspdf&&window.jspdf.jsPDF&&window.jspdf.jsPDF.API.autoTable)return true;
+ try{if(!window.jspdf)await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js');return true}catch{return false}}
+async function exportPDF(e){toast('Preparing PDF…');if(!await pdfLib()){toast('The PDF writer needs the internet the first time — check your connection');return}
+ const doc=pdfDoc(e);dl(fname(e,'pdf'),doc.output('arraybuffer'))}
+function pdfDoc(e){const{jsPDF}=window.jspdf,c=calc(e),qs=e.mode==='qs',m=e.mk,BR=LIB.brand||{};
+ const doc=new jsPDF({unit:'pt',format:'letter'}),W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight(),M=40,G=[11,138,90],GD=[8,107,69];
+ const T=(t,x,y,o)=>doc.text(String(t??''),x,y,o);const mny=v=>money(v);
+ // cover
+ doc.setFillColor(...G);doc.rect(0,0,14,H,'F');let y=150;
+ if(BR.logo){try{const p=doc.getImageProperties(BR.logo),w=Math.min(200,p.width*90/p.height),h=w*p.height/p.width;doc.addImage(BR.logo,'PNG',M+20,80,w,h);y=Math.max(y,80+h+50)}catch{}}
+ doc.setTextColor(...GD);doc.setFont('helvetica','bold');doc.setFontSize(11);T(qs?'PRE-TENDER ESTIMATE':'PRICED BILL OF QUANTITIES',M+20,y);
+ doc.setTextColor(17);doc.setFontSize(28);const nl=doc.splitTextToSize(e.name||'',W-M*2-20);doc.text(nl,M+20,y+34);y+=34+nl.length*30;
+ doc.setFont('helvetica','normal');doc.setFontSize(12);[e.client,e.loc,dstr(Date.parse(e.date)||Date.now()),num(e.dur)?`Contract period: ${qf(e.dur)} weeks`:''].filter(Boolean).forEach(l=>{T(l,M+20,y);y+=18});
+ y+=24;doc.setFont('helvetica','bold');doc.setFontSize(26);T('J$'+mny(c.total),M+20,y);y+=20;doc.setFont('helvetica','normal');doc.setFontSize(10.5);const wl=doc.splitTextToSize(numWords(c.total),W-M*2-20);doc.text(wl,M+20,y);
+ let fy=H-120;doc.setFontSize(10.5);doc.setTextColor(90);if(BR.company){doc.setFont('helvetica','bold');doc.setTextColor(17);T(BR.company,M+20,fy);fy+=15;doc.setFont('helvetica','normal');doc.setTextColor(90)}
+ const ct=[BR.address,BR.phone,BR.email].filter(Boolean).join('  ·  ');if(ct){doc.text(doc.splitTextToSize(ct,W-M*2-20),M+20,fy);fy+=15}if(BR.preparedBy){T('Prepared by '+BR.preparedBy,M+20,fy);fy+=15}
+ doc.setFontSize(8);doc.setTextColor(150);T('Prepared with TALLYMARK',M+20,fy+4);
+ const head=()=>{doc.setFontSize(9);doc.setTextColor(70);doc.setFont('helvetica','bold');T(e.name||'',M,28);const nw=doc.getTextWidth(e.name||'');doc.setFont('helvetica','normal');if(e.client)T('  ·  '+e.client,M+nw,28);if(BR.company)T(BR.company,W-M,28,{align:'right'});doc.setDrawColor(150);doc.setLineWidth(.5);doc.line(M,34,W-M,34)};
+ const title=t=>{doc.setFont('helvetica','bold');doc.setFontSize(13);doc.setTextColor(...GD);T(t.toUpperCase(),M,58)};
+ const base={margin:{top:46,left:M,right:M,bottom:44},theme:'plain',styles:{font:'helvetica',fontSize:9,cellPadding:{top:3,bottom:3,left:4,right:4},textColor:17,lineColor:[225,225,225],lineWidth:{bottom:.5}},
+  headStyles:{fontStyle:'bold',fontSize:8.5,lineColor:17,lineWidth:{top:1,bottom:1}},footStyles:{fontStyle:'bold',lineColor:17,lineWidth:{top:1}},showHead:'everyPage',didDrawPage:()=>head()};
+ // bills
+ c.secs.filter(so=>!so.out||so.s.alt).forEach(so=>{doc.addPage();title(so.s.name+(so.out?' — alternative, not included in the sum':so.s.alt?' — alternative (included)':''));
+  const body=so.rows.map(r=>r.hd?[{content:r.it.ref||''},{content:r.it.desc,colSpan:5,styles:{fontStyle:'italic',textColor:90}}]:
+   [r.it.ref||'',r.it.desc+(r.it.kind==='ps'?' (Provisional sum)':r.it.kind==='pc'?` (PC sum + ${num(r.it.pcp)}% profit & attendance)`:''),r.it.unit||'',r.it.kind?'':qf(rnd(r.q,3)),r.it.kind?'':mny(r.r.T),mny(r.amt)]);
+  doc.autoTable({...base,startY:68,head:[['Item','Description','Unit','Qty','Rate','Amount J$']],body,
+   foot:[[{content:''},{content:`Total of ${so.s.name} carried to Summary`,colSpan:4},{content:mny(so.amt),styles:{halign:'right'}}]],
+   columnStyles:{0:{cellWidth:36},2:{cellWidth:40},3:{cellWidth:56,halign:'right'},4:{cellWidth:74,halign:'right'},5:{cellWidth:88,halign:'right'}},
+   didParseCell:d=>{if(d.section==='head'&&d.column.index>=3)d.cell.styles.halign='right'}})});
+ // summary
+ doc.addPage();title('Summary of bills');const L=[];if(num(m.prel))L.push([`Preliminaries (${num(m.prel)}% of measured work)`,c.prel]);if(num(m.oh))L.push([`Overheads (${num(m.oh)}%)`,c.oh]);if(num(m.prof))L.push([`Profit (${num(m.prof)}%)`,c.prof]);
+ if(num(m.cont))L.push([`Contingency (${num(m.cont)}%)`,c.cont]);if(num(m.bond))L.push([`Bonds & insurance (${num(m.bond)}%)`,c.bond]);
+ const B=s=>({fontStyle:'bold',lineColor:17,lineWidth:{top:s||.8,bottom:.5}});
+ const rows=[...c.secs.filter(so=>!so.out).map((so,i)=>[String(i+1),so.s.name,mny(so.amt)]),
+  [{content:''},{content:'Total of bills',styles:B()},{content:mny(c.direct+c.ps),styles:{...B(),halign:'right'}}],...L.map(([l,v])=>['',l,mny(v)]),
+  [{content:''},{content:'Total excluding GCT',styles:B()},{content:mny(c.sub),styles:{...B(),halign:'right'}}],['',`General Consumption Tax (${num(m.gct)}%)`,mny(c.gct)],
+  [{content:''},{content:`${qs?'ESTIMATED CONTRACT SUM':'TENDER SUM'} carried to ${qs?'Estimate':'Form of Tender'}`,styles:{fontStyle:'bold',fontSize:10.5,lineColor:17,lineWidth:{top:1.5,bottom:1.5}}},{content:mny(c.total),styles:{fontStyle:'bold',fontSize:10.5,halign:'right',lineColor:17,lineWidth:{top:1.5,bottom:1.5}}}]];
+ doc.autoTable({...base,startY:68,head:[['No.','Bill','Amount J$']],body:rows,columnStyles:{0:{cellWidth:40},2:{cellWidth:120,halign:'right'}},didParseCell:d=>{if(d.section==='head'&&d.column.index===2)d.cell.styles.halign='right'}});
+ y=doc.lastAutoTable.finalY+20;const need=h=>{if(y+h>H-60){doc.addPage();head();y=60}};
+ doc.setFont('helvetica','normal');doc.setFontSize(9.5);doc.setTextColor(17);const ww=doc.splitTextToSize('Amount in words: '+numWords(c.total),W-M*2);need(ww.length*12);doc.text(ww,M,y);y+=ww.length*12+10;
+ const alts=e.sections.filter(s=>s.alt&&!s.alt.on);if(alts.length){need(60);doc.autoTable({...base,startY:y,head:[['Alternatives (not included above)','Change to total']],body:alts.map(s=>{const d=altDelta(e,s.id);return[s.name+(s.alt.rep?' — instead of '+altName(e,s):' — extra option'),(d>=0?'Add':'Omit')+' J$'+mny(Math.abs(d))]}),columnStyles:{1:{cellWidth:150,halign:'right'}}});y=doc.lastAutoTable.finalY+16}
+ const sig=qs?[[`Prepared by${BR.preparedBy?': '+BR.preparedBy:' (Quantity Surveyor)'}`,'Checked by (Project Manager)','Date']]:[['Signature of tenderer','Name & position','Company stamp & date'],['Witness','Address','']];
+ const cw=(W-M*2-40)/3;sig.forEach(rw=>{need(60);y+=30;rw.forEach((t,i)=>{if(!t)return;const x=M+i*(cw+20);doc.setFontSize(9);doc.setTextColor(60);T(t,x,y);doc.setDrawColor(17);doc.setLineWidth(.6);doc.line(x,y+28,x+cw,y+28)});y+=34});
+ // page numbers (skip the cover)
+ const n=doc.getNumberOfPages();for(let i=2;i<=n;i++){doc.setPage(i);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(120);T(`Page ${i-1} of ${n-1}`,W-M,H-24,{align:'right'});if(BR.footer)T(BR.footer.slice(0,110),M,H-24)}
+ return doc}
 const csvOf=aoa=>aoa.map(r=>r.map(v=>{const s=String(v??'');return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s}).join(',')).join('\n');
 function numWords(n){n=Math.round(n*100)/100;const ones=['','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen'],tens=['','','twenty','thirty','forty','fifty','sixty','seventy','eighty','ninety'];
  const h=x=>{let w='';if(x>=100){w+=ones[Math.floor(x/100)]+' hundred';x%=100;if(x)w+=' and '}if(x>=20){w+=tens[Math.floor(x/10)];if(x%10)w+='-'+ones[x%10]}else if(x)w+=ones[x];return w};
@@ -982,9 +1034,9 @@ function reportHTML(e){const c=calc(e),qs=e.mode==='qs',m=e.mk,BR=LIB.brand||{};
   .st td{font-weight:700;border-top:1px solid #111}.tot td{font-weight:800;font-size:13px;border-top:2px solid #111;border-bottom:2px solid #111}.words{margin:12px 0}
   .sig{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:34px}.foot{margin-top:28px;font-size:10px;color:#666;border-top:1px solid #ccc;padding-top:6px}@media screen{.bill{margin-top:40px}}</style></head><body>${cover}${bills}${summary}${BR.footer?`<div class="foot">${esc(BR.footer)}</div>`:''}</body></html>`}
 function exportMenu(){const e=est();openModal('Export',`<p class="mut">${(DL||STANDALONE)?'Choose a file. Excel includes the summary, the priced bill, every rate build-up used'+(e.tenders.length?' and the tender comparison':'')+'.':'Saving files is not available in this view, but you can copy the bill as CSV and paste it into Excel.'}</p>
- <div class="g2">${(DL||STANDALONE)?`<button class="btn pri" data-x="xlsx">Excel workbook (.xlsx)</button><button class="btn" data-x="html">Printable bills & tender summary (.html)</button><button class="btn" data-x="csv">Bill as CSV</button><button class="btn" data-x="json">This estimate (.json)</button>`:''}<button class="btn" data-x="copy">Copy bill as CSV</button></div>`,m=>{
+ <div class="g2">${(DL||STANDALONE)?`<button class="btn pri" data-x="xlsx">Excel workbook (.xlsx)</button><button class="btn pri" data-x="pdf">PDF — bills & tender summary</button><button class="btn" data-x="html">Printable bills (.html)</button><button class="btn" data-x="csv">Bill as CSV</button><button class="btn" data-x="json">This estimate (.json)</button>`:''}<button class="btn" data-x="copy">Copy bill as CSV</button></div>`,m=>{
  m.body.addEventListener('click',async ev=>{const x=ev.target.dataset.x;if(!x)return;const c=calc(e);
-  if(x==='xlsx')exportXLSX(e);else if(x==='html')dl(fname(e,'html'),reportHTML(e));else if(x==='csv')dl(fname(e,'csv'),csvOf(bqAOA(e,c)));else if(x==='json')dl(fname(e,'json'),JSON.stringify({forge:1,estimates:[e]},null,1));
+  if(x==='pdf')exportPDF(e);else if(x==='xlsx')exportXLSX(e);else if(x==='html')dl(fname(e,'html'),reportHTML(e));else if(x==='csv')dl(fname(e,'csv'),csvOf(bqAOA(e,c)));else if(x==='json')dl(fname(e,'json'),JSON.stringify({forge:1,estimates:[e]},null,1));
   else{try{await navigator.clipboard.writeText(csvOf(bqAOA(e,c)).replace(/,/g,'\t'));toast('Copied — paste into Excel')}catch{toast('Copy was blocked by the browser')}}})})}
 
 /* ---------- account (Supabase) ---------- */
@@ -1018,7 +1070,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-act]');i
  case'itemedit':editItem(d.s,d.i);break;
  case'itemdel':mut(()=>{const s=sec();s.items=s.items.filter(i=>i.id!==d.i)});break;
  case'itemmv':mut(()=>{const s=sec(),i=s.items.findIndex(x=>x.id===d.i),j=i+ +d.d;if(j<0||j>=s.items.length)return;[s.items[i],s.items[j]]=[s.items[j],s.items[i]]});break;
- case'addtpl':askBox('Add standard bills',[{k:'tpl',label:'Template',type:'select',v:'repair',opts:Object.entries(TEMPLATES).filter(([k])=>k!=='blank').map(([k,t])=>[k,t.label])}],v=>{const secs=fromTemplate(v.tpl);mut(e=>{e.sections.push(...secs);if(num(e.mk.prel)){e.mk.prel=0}if(!num(e.dur))e.dur=v.tpl==='newbuild'?26:12});toast(`Added ${secs.length} bills. Preliminaries are now priced item by item (the prelims % is set to 0) — set the contract duration on the Summary tab.`)},'Add bills');break;
+ case'addtpl':askBox('Add standard bills',[{k:'tpl',label:'Template',type:'select',v:'repair',opts:Object.entries(TEMPLATES).filter(([k])=>k!=='blank').map(([k,t])=>[k,t.label])}],v=>{const secs=fromTemplate(v.tpl);mut(e=>{e.sections.push(...secs);if(num(e.mk.prel)){e.mk.prel=0}if(!num(e.dur))e.dur=v.tpl==='newbuild'?26:12});toast(`Added ${secs.length} bills. Preliminaries are priced as lump sums item by item (the prelims % is set to 0) — adjust each amount to suit the job.`)},'Add bills');break;
  case'importbq':importSheet('Import bill of quantities',rows=>importBQ(rows));break;
  case'autoprice':autoPrice();break;
  case'ai':aiAssist();break;
@@ -1056,12 +1108,13 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-act]');i
   toast('Alternative added below — change its items, then tick "Use this option" to switch the estimate to it')},'Create');break;
  case'rsexport':{if(!window.XLSX){toast('Spreadsheet writer still loading');break}const{rows}=resSched(e);const aoa=[['RESOURCE SCHEDULE — '+e.name],[],['Type','Code','Resource','Quantity','Unit','Rate (J$)','Cost (J$)']];rows.forEach(g=>aoa.push([TY[g.r.type],g.r.code,g.r.name,rnd(g.q,2),g.r.unit,num(g.r.rate),rnd(g.cost,2)]));
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,sheet(aoa,[12,8,44,12,8,12,14]),'Resources');dl(fname(e,'xlsx').replace('.xlsx',' resources.xlsx'),XLSX.write(wb,{bookType:'xlsx',type:'array'}));break}
- case'acct':case'signin':if(STANDALONE&&SB){gateShow('login')}else{VIEW='set';render()}break;
+ case'acct':case'signin':if(STANDALONE){gateShow(SB?'login':'offline')}else{VIEW='set';render()}break;
+ case'logout':(async()=>{if(SB)await SB.auth.signOut().catch(()=>{});SBUSER=null;UID=null;try{sessionStorage.removeItem('tm-unlocked')}catch{}CUR=null;VIEW='home';setSync('Not signed in — saved on this device');render();gateShow(SB?'login':'offline')})();break;
  case'closeproj':CUR=null;VIEW='home';TK.est=null;render();break;
  case'syncnow':cloudMerge().then(()=>{toast('Synced');render()});break;
  case'signout':case'signoutwipe':(async()=>{if(SB)await SB.auth.signOut().catch(()=>{});SBUSER=null;UID=null;
   if(a==='signoutwipe'){Object.keys(ESTS).forEach(id=>LS.del('e.'+id));ESTS={};LS.del('lib');LS.del('bank');LS.set('seeded',1);LIB=seedLib();BANK=[];BANKU=0;idx();writeIndex();CUR=null;VIEW='home'}
-  try{sessionStorage.removeItem('tm-offline')}catch{}setSync('Not signed in — saved on this device');render();gateShow('login')})();break;
+  try{sessionStorage.removeItem('tm-unlocked')}catch{}if(a==='signoutwipe')LS.del('lock');setSync('Not signed in — saved on this device');render();gateShow(SB?'login':'offline')})();break;
  case'cloudcfg':cloudSettings();break;
  case'copysql':navigator.clipboard.writeText(DRAW_SQL).then(()=>toast('Copied — paste it into Supabase → SQL Editor and click Run'),()=>toast('Copy was blocked — the SQL is also in the README on GitHub'));break;
  case'chkupd':if(window.tallymarkDesktop){fetch('https://raw.githubusercontent.com/fabianhotshotslewis-jpg/Forge/main/index.html?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/APPVER='(\d{14})'/);if(m&&m[1]>APPVER)toast('A newer version is ready — close TALLYMARK completely and open it again, then click Reload now');else toast('You have the latest version')}).catch(()=>toast('Could not reach GitHub — check your internet connection'))}else{UPD=null;checkUpdate().then(()=>{if(!UPD)toast('You have the latest version')})}break;
@@ -1121,7 +1174,7 @@ document.addEventListener('keydown',ev=>{if(!$('#modal').hidden)return;const inF
 let RW;window.addEventListener('resize',()=>{clearTimeout(RW);RW=setTimeout(()=>{if(VIEW==='tk'&&TK.zoom===0)render()},200)});
 
 /* ---------- self-update (hosted copy checks for a newer version) ---------- */
-const APPVER='20261206194540';let UPD=null;
+const APPVER='20261206195547';let UPD=null;
 async function checkUpdate(){if(!STANDALONE||!/^https?:$/.test(location.protocol)||UPD)return;
  try{const r=await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(new RegExp('const APP'+'VER=.([0-9]+).'));
   if(m&&m[1]!==APPVER&&m[1]!=='dev'){UPD=m[1];if(document.hidden){location.replace(location.pathname+'?v='+UPD);return}
@@ -1147,6 +1200,7 @@ LIB=LS.get('lib');(LS.get('index')||[]).forEach(id=>{const e=LS.get('e.'+id);if(
 if(!LIB||!LIB.resources){LIB=seedLib();LS.set('lib',LIB)}idx();
 {const b=LS.get('bank');if(b&&Array.isArray(b.e)){BANK=b.e;BANKU=b.u||0}}
 libUpgrade();
+Object.values(ESTS).forEach(e=>{if(lumpPrelims(e)){e.upd=Date.now();LS.set('e.'+e.id,e)}});
 if(!Object.keys(ESTS).length&&!LS.get('seeded')){const s=seedEst();ESTS[s.id]=s;LS.set('e.'+s.id,s);writeIndex();LS.set('seeded',1)}
 {const v=LS.get('view');if(v&&(v.CUR==null||ESTS[v.CUR])){VIEW=v.VIEW==='tk'?'ws':v.VIEW;CUR=v.CUR}}
 render();
@@ -1155,7 +1209,7 @@ async function cloudMerge(){if(!cloudOn())return;setSync('Syncing…');
  LASTSYNC=Date.now();LASTERR='';const cl={};snap.docs.forEach(d=>{if(d.exists)cl[d.id]=d.data()});
  if(cl.lib){try{const L=JSON.parse(cl.lib.j);if(L&&L.resources&&(L.u||0)>(LIB.u||0)){LIB=L;LS.set('lib',LIB)}}catch{}}
  const del=new Set(LIB.del||[]),hasCE=Object.keys(cl).some(k=>k.startsWith('e_'));
- for(const k in cl){if(!k.startsWith('e_'))continue;const eid=k.slice(2);if(del.has(eid))continue;try{const ce=JSON.parse(cl[k].j),le=ESTS[eid];if(!le||ce.upd>le.upd){ESTS[eid]=ce;LS.set('e.'+eid,ce)}}catch{}}
+ for(const k in cl){if(!k.startsWith('e_'))continue;const eid=k.slice(2);if(del.has(eid))continue;try{const ce=JSON.parse(cl[k].j),le=ESTS[eid];if(!le||ce.upd>le.upd){if(AM&&Object.keys(AM).length)lumpPrelims(ce);ESTS[eid]=ce;LS.set('e.'+eid,ce)}}catch{}}
  for(const eid of Object.keys(ESTS)){const e=ESTS[eid];if(del.has(eid)){delete ESTS[eid];LS.del('e.'+eid);continue}
   if(hasCE&&e.sample&&e.upd<=1&&!cl['e_'+eid]){delete ESTS[eid];LS.del('e.'+eid);continue}const c=cl['e_'+eid];if(!c||(c.u||0)<e.upd)cloud('e_'+eid,pack(e))}
  if(!cl.lib||(LIB.u||0)>(cl.lib.u||0))cloud('lib',{j:JSON.stringify(LIB),u:LIB.u||0});
@@ -1164,33 +1218,51 @@ async function cloudMerge(){if(!cloudOn())return;setSync('Syncing…');
   if(cu>BANKU&&set.length===(set[0].of||set.length)){try{BANK=set.flatMap(x=>JSON.parse(x.j));BANKU=cu;LS.set('bank',{u:BANKU,e:BANK});BMC.clear()}catch{}}else if(BANKU>cu)bankCloud()}
  else if(BANK.length)bankCloud();
  if(CUR&&!ESTS[CUR]){CUR=null;VIEW='home'}writeIndex();idx();libUpgrade();setSync(SB?'Synced · '+(SBUSER&&SBUSER.email||'cloud'):'Synced to your account');render()}
-/* ---------- opening screen + sign-in gate ---------- */
+/* ---------- opening screen + sign-in gate (required at every launch, like PROMETHEUS) ---------- */
 const GATE={auth:!STANDALONE,splash:false,mode:'login'};
+const unlocked=()=>{try{return sessionStorage.getItem('tm-unlocked')==='1'}catch{return false}};
+function setUnlocked(){try{sessionStorage.setItem('tm-unlocked','1')}catch{}}
+// Offline sign-in: after each successful online sign-in, keep a salted PBKDF2 hash of the password on this computer
+async function pwHash(pw,salt){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits']);
+ const b=await crypto.subtle.deriveBits({name:'PBKDF2',salt:new TextEncoder().encode(salt),iterations:150000,hash:'SHA-256'},k,256);return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+async function saveLock(em,pw){try{const salt=crypto.getRandomValues(new Uint32Array(4)).join('-');LS.set('lock',{email:em.toLowerCase(),salt,hash:await pwHash(pw,salt)})}catch{}}
+async function checkLock(em,pw){const L=LS.get('lock');if(!L||L.email!==em.toLowerCase())return false;try{return await pwHash(pw,L.salt)===L.hash}catch{return false}}
 function gateHide(){const g=$('#gate');if(g)g.hidden=true}
+function gateEnter(){setUnlocked();gateHide();render()}
 function gateShow(mode){GATE.mode=mode||'login';const g=$('#gate');if(!g)return;g.hidden=false;
- const head=`<div class="gl">${LOGO}TALLYMARK</div>`;
- if(mode==='wait'){g.innerHTML=`<div class="gsplash">${LOGO}<h1>TALLYMARK</h1><p>CONNECTING TO YOUR ACCOUNT…</p><div class="gbar"><i></i></div></div>`;return}
+ const head=`<div class="gl">${LOGO}TALLYMARK</div>`,L=LS.get('lock'),known=(SBUSER&&SBUSER.email)||(L&&L.email)||'';
+ if(mode==='wait'){g.innerHTML=`<div class="gsplash">${LOGO}<h1>TALLYMARK</h1><p>CONNECTING…</p><div class="gbar"><i></i></div></div>`;return}
  if(mode==='recover'){g.innerHTML=`<form class="gcard" id="gForm">${head}<h2>Set a new password</h2><label class="f">New password<input id="gPass" type="password" autocomplete="new-password" minlength="6" required></label><div id="gMsg" class="mut" style="font-size:14px"></div><button class="btn pri" type="submit">Save password</button></form>`;
-  $('#gForm').onsubmit=async ev=>{ev.preventDefault();const pw=$('#gPass').value;if(pw.length<6){$('#gMsg').textContent='Use at least 6 characters.';return}const{error}=await SB.auth.updateUser({password:pw});if(error){$('#gMsg').textContent=error.message;return}toast('Password updated');gateHide()};return}
- const create=mode==='create';
- g.innerHTML=`<form class="gcard" id="gForm" novalidate>${head}<h2>${create?'Create your account':'Sign in'}</h2><p class="mut" style="margin:-6px 0 0;font-size:14px">${create?'Your estimates, drawings and rates are kept private to your account.':'Welcome back. Your work syncs to every computer you sign in on.'}</p>
-  <label class="f">Email<input id="gEmail" type="email" autocomplete="username" required></label><label class="f">Password<input id="gPass" type="password" autocomplete="${create?'new-password':'current-password'}" required></label>
+  $('#gForm').onsubmit=async ev=>{ev.preventDefault();const pw=$('#gPass').value;if(pw.length<6){$('#gMsg').textContent='Use at least 6 characters.';return}const{data,error}=await SB.auth.updateUser({password:pw});if(error){$('#gMsg').textContent=error.message;return}
+   if(data&&data.user){SBUSER=data.user;UID=data.user.id;await saveLock(data.user.email,pw)}toast('Password updated');gateEnter();cloudMerge()};return}
+ if(mode==='offline'){g.innerHTML=`<form class="gcard" id="gForm" novalidate>${head}<h2>Sign in</h2><p class="mut" style="margin:-6px 0 0;font-size:14px">${L?'You’re offline. Sign in with the password you last used on this computer — your work syncs when you’re back online.':'You’re offline and haven’t signed in on this computer yet.'}</p>
+   ${L?`<label class="f">Email<input id="gEmail" type="email" autocomplete="username" value="${esc(L.email)}"></label><label class="f">Password<input id="gPass" type="password" autocomplete="current-password"></label>`:''}
+   <div id="gMsg" class="mut" style="font-size:14px"></div>${L?'<button class="btn pri" type="submit">Sign in</button>':''}
+   <button class="glink" type="button" data-g="retry">Try connecting again</button>${L?'':'<button class="glink" type="button" data-g="first" style="color:var(--mut)">Continue on this computer for now</button>'}</form>`;
+  setTimeout(()=>{const x=$('#gPass');if(x)x.focus()},50);
+  g.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{if(b.dataset.g==='first')gateEnter();else location.reload()});
+  $('#gForm').onsubmit=async ev=>{ev.preventDefault();if(!L)return;const ok=await checkLock($('#gEmail').value.trim(),$('#gPass').value);if(ok)gateEnter();else $('#gMsg').textContent='Wrong email or password.'};return}
+ const create=mode==='create',back=!create&&known;
+ g.innerHTML=`<form class="gcard" id="gForm" novalidate>${head}<h2>${create?'Create your account':back?'Welcome back':'Sign in'}</h2><p class="mut" style="margin:-6px 0 0;font-size:14px">${create?'Your estimates, drawings and rates are kept private to your account.':back?'Enter your password to open TALLYMARK.':'Sign in to open TALLYMARK. Your work syncs to every computer you sign in on.'}</p>
+  <label class="f">Email<input id="gEmail" type="email" autocomplete="username" value="${create?'':esc(known)}" required></label><label class="f">Password<input id="gPass" type="password" autocomplete="${create?'new-password':'current-password'}" required></label>
   <div id="gMsg" class="mut" style="font-size:14px"></div><button class="btn pri" type="submit">${create?'Create account':'Sign in'}</button>
-  <div class="row" style="justify-content:space-between"><button class="glink" type="button" data-g="${create?'login':'create'}">${create?'I already have an account':'Create an account'}</button>${create?'':'<button class="glink" type="button" data-g="forgot">Forgot password?</button>'}</div>
-  <button class="glink" type="button" data-g="offline" style="color:var(--mut)">Work on this computer only, without signing in</button></form>`;
- setTimeout(()=>{const x=$('#gEmail');if(x)x.focus()},50);
+  <div class="row" style="justify-content:space-between"><button class="glink" type="button" data-g="${create?'login':'create'}">${create?'I already have an account':'Create an account'}</button>${create?'':'<button class="glink" type="button" data-g="forgot">Forgot password?</button>'}</div></form>`;
+ setTimeout(()=>{const x=known&&!create?$('#gPass'):$('#gEmail');if(x)x.focus()},50);
  g.querySelectorAll('[data-g]').forEach(b=>b.onclick=async()=>{const k=b.dataset.g;
-  if(k==='offline'){try{sessionStorage.setItem('tm-offline','1')}catch{}gateHide();return}
   if(k==='forgot'){const em=$('#gEmail').value.trim();if(!em){$('#gMsg').textContent='Type your email above first, then click Forgot password.';return}const{error}=await SB.auth.resetPasswordForEmail(em,/^https?:$/.test(location.protocol)?{redirectTo:location.origin+location.pathname}:{});$('#gMsg').textContent=error?error.message:'Check your email for a link to reset your password.';return}
   gateShow(k)});
  $('#gForm').onsubmit=async ev=>{ev.preventDefault();const em=$('#gEmail').value.trim(),pw=$('#gPass').value,msg=$('#gMsg');if(!em||!pw){msg.textContent='Enter your email and password.';return}
   if(create&&pw.length<6){msg.textContent='Use a password of at least 6 characters.';return}msg.innerHTML=`<span class="spin"></span> ${create?'Creating your account…':'Signing in…'}`;
-  if(create){const{data,error}=await SB.auth.signUp({email:em,password:pw,options:/^https?:$/.test(location.protocol)?{emailRedirectTo:location.origin+location.pathname}:{}});if(error){msg.textContent=error.message;return}
-   if(!data.session){msg.textContent='Account created. Open the confirmation email, click the link, then sign in here.';gateShow('login');$('#gMsg').textContent='Account created — confirm your email, then sign in.';return}SBUSER=data.user;UID=data.user.id}
-  else{const{data,error}=await SB.auth.signInWithPassword({email:em,password:pw});if(error){msg.textContent=/confirm/i.test(error.message)?'Confirm your email first — check your inbox.':/invalid/i.test(error.message)?'Wrong email or password.':error.message;return}SBUSER=data.user;UID=data.user.id}
-  gateHide();await cloudMerge();toast('Signed in')}}
-function gateNext(){if(!GATE.splash)return;if(!STANDALONE||!sbCfg().url||!SB&&GATE.auth){gateHide();return}if(!GATE.auth){gateShow('wait');return}
- let off=false;try{off=sessionStorage.getItem('tm-offline')==='1'}catch{}if(SBUSER||off){gateHide();return}gateShow('login')}
+  try{
+   if(create){const{data,error}=await SB.auth.signUp({email:em,password:pw,options:/^https?:$/.test(location.protocol)?{emailRedirectTo:location.origin+location.pathname}:{}});if(error){msg.textContent=error.message;return}
+    if(!data.session){gateShow('login');$('#gEmail').value=em;$('#gMsg').textContent='Account created — open the confirmation email, click the link, then sign in here.';return}SBUSER=data.user;UID=data.user.id}
+   else{const{data,error}=await SB.auth.signInWithPassword({email:em,password:pw});
+    if(error){if(/fetch|network/i.test(error.message)&&await checkLock(em,pw)){gateEnter();toast('Offline — signed in on this computer');return}
+     msg.textContent=/confirm/i.test(error.message)?'Confirm your email first — check your inbox.':/invalid/i.test(error.message)?'Wrong email or password.':error.message;return}
+    SBUSER=data.user;UID=data.user.id}
+  }catch(err){if(await checkLock(em,pw)){gateEnter();toast('Offline — signed in on this computer');return}msg.textContent='Could not reach the sign-in service. Check your internet connection.';return}
+  await saveLock(em,pw);gateEnter();await cloudMerge();toast('Signed in')}}
+function gateNext(){if(!GATE.splash)return;if(!STANDALONE||unlocked()){gateHide();return}if(!GATE.auth){gateShow('wait');return}gateShow(SB?'login':'offline')}
 function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
 async function supaInit(){const c=sbCfg();if(!c.url||!c.key){GATE.auth=true;gateNext();setSync('Saved on this device');render();return}
  try{if(!window.supabase)await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js');SB=window.supabase.createClient(c.url,c.key,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'forge-auth'}})}
