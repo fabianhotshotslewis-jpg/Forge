@@ -26,7 +26,7 @@ function pickPage(userData, bundledDir) {
 }
 
 function looksValid(text) {
-  return text.length > 100000 && text.includes('FORGE Estimating') && text.trim().toLowerCase().startsWith('<!doctype html') && text.includes('</html>');
+  return text.length > 100000 && (text.includes('TALLYMARK') || text.includes('FORGE Estimating')) && text.trim().toLowerCase().startsWith('<!doctype html') && text.includes('</html>');
 }
 
 // Download the newest html; resolves { updated: bool, hash } and never throws.

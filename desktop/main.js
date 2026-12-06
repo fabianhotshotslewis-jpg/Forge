@@ -2,6 +2,8 @@ const { app, BrowserWindow, shell, Menu, dialog, net } = require('electron');
 const path = require('path');
 const updater = require('./updater');
 
+// Keep using the original data folder so estimates and saved drawings survive the rename
+app.setPath('userData', path.join(app.getPath('appData'), 'FORGE Estimating'));
 if (!app.requestSingleInstanceLock()) { app.quit(); }
 
 let win;
@@ -11,7 +13,7 @@ let updatePrompted = '';
 function createWindow() {
   win = new BrowserWindow({
     width: 1400, height: 900, minWidth: 1000, minHeight: 650,
-    backgroundColor: '#ffffff', title: 'FORGE Estimating',
+    backgroundColor: '#ffffff', title: 'TALLYMARK',
     icon: path.join(__dirname, 'app', 'icons', 'icon-256.png'),
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, preload: path.join(__dirname, 'preload.js') }
   });
@@ -44,9 +46,9 @@ async function runUpdateCheck() {
   if (!res.updated || res.hash === updatePrompted || !win || win.isDestroyed()) return;
   updatePrompted = res.hash;
   const r = await dialog.showMessageBox(win, {
-    type: 'info', buttons: ['Reload now', 'Later'], defaultId: 0, cancelId: 1, title: 'FORGE update',
-    message: 'A new version of FORGE has been downloaded.',
-    detail: 'Reload now to start using it. Your estimates are saved and will still be here. Choose Later to keep working; it loads next time you open FORGE.'
+    type: 'info', buttons: ['Reload now', 'Later'], defaultId: 0, cancelId: 1, title: 'TALLYMARK update',
+    message: 'A new version of TALLYMARK has been downloaded.',
+    detail: 'Reload now to start using it. Your estimates are saved and will still be here. Choose Later to keep working; it loads next time you open TALLYMARK.'
   });
   if (r.response === 0 && !win.isDestroyed()) {
     current = updater.pickPage(app.getPath('userData'), path.join(__dirname, 'app'));

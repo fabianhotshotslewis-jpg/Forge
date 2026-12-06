@@ -1,4 +1,4 @@
-# FORGE Estimating
+# TALLYMARK
 
 Construction estimating for contractors and quantity surveyors (JMD): cost library and rate build-ups, a BQ worksheet with dimension sheets, PDF drawing takeoff, markups and GCT, and tender / sub-quote comparison.
 
@@ -35,4 +35,15 @@ create policy "forge own delete" on public.forge_docs for delete using (auth.uid
 Each signed-in person can read and write only their own rows.
 
 ## Windows desktop app
-Download **FORGE-Setup.exe** from the [Releases page](https://github.com/fabianhotshotslewis-jpg/Forge/releases/latest) and install it. The desktop app checks this repository for a newer `index.html` when it opens and every 30 minutes, downloads it, and offers to reload — no reinstall needed. A new installer is only built when a version tag (`v1.0.1`, …) is pushed.
+Download **TALLYMARK-Setup.exe** from the [Releases page](https://github.com/fabianhotshotslewis-jpg/Forge/releases/latest) and install it. The desktop app checks this repository for a newer `index.html` when it opens and every 30 minutes, downloads it, and offers to reload — no reinstall needed. A new installer is only built when a version tag (`v1.0.1`, …) is pushed.
+
+## Saved drawings in the cloud (optional)
+Drawings are always kept on the computer they were added on. To also keep them in your private Supabase storage (so they open on any computer), run once in Supabase → SQL Editor:
+
+```sql
+insert into storage.buckets (id, name, public) values ('forge-drawings', 'forge-drawings', false) on conflict (id) do nothing;
+create policy "drawings own read" on storage.objects for select to authenticated using (bucket_id = 'forge-drawings' and (storage.foldername(name))[1] = auth.uid()::text);
+create policy "drawings own insert" on storage.objects for insert to authenticated with check (bucket_id = 'forge-drawings' and (storage.foldername(name))[1] = auth.uid()::text);
+create policy "drawings own update" on storage.objects for update to authenticated using (bucket_id = 'forge-drawings' and (storage.foldername(name))[1] = auth.uid()::text);
+create policy "drawings own delete" on storage.objects for delete to authenticated using (bucket_id = 'forge-drawings' and (storage.foldername(name))[1] = auth.uid()::text);
+```

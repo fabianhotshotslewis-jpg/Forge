@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>FORGE Estimating</title>
-<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png"><meta name="theme-color" content="#141211">
+<title>TALLYMARK</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png"><meta name="theme-color" content="#0b8a5a">
+<!-- legacy app id for installed desktop updaters: FORGE Estimating -->
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Sofia+Sans+Condensed:wght@600;800&display=swap" rel="stylesheet">
 <style>
@@ -13,7 +14,7 @@
    PICTURE: the live worksheet and the vermilion cost mass on the summary.
    COLOUR and TYPE: white/black with one vermilion mass; Sofia Sans Condensed 800 + Instrument Sans.
    LAYOUT: sticky tool bar, full-width bands, tables that scroll sideways on phones. */
-:root{color-scheme:light dark;--bg:light-dark(#fff,#120d0b);--ink:light-dark(#141211,#f2ebe6);--mut:light-dark(#6d6560,#a2968e);--line:light-dark(#e8e2de,#2e2521);--pan:light-dark(#f6f2ef,#1a1310);--acc:#ff4a1c;--acci:light-dark(#c4300a,#ff7a52);--cL:#ff4a1c;--cM:light-dark(#2a2624,#efe6e0);--cP:light-dark(#a39a94,#7d736c);--cS:light-dark(#ffb59f,#9c4026);--ok:light-dark(#1d6b46,#6fd3a2)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#120d0b);--ink:light-dark(#141211,#f2ebe6);--mut:light-dark(#6d6560,#a2968e);--line:light-dark(#e8e2de,#2e2521);--pan:light-dark(#f6f2ef,#1a1310);--acc:#0b8a5a;--acci:light-dark(#086b45,#4fd6a0);--cL:#0b8a5a;--cM:light-dark(#2a2624,#efe6e0);--cP:light-dark(#a39a94,#7d736c);--cS:light-dark(#a6e3c7,#1f6b4d);--ok:light-dark(#1d6b46,#6fd3a2)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Instrument Sans",system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
@@ -27,7 +28,7 @@ h1,h2,h3{font-family:"Sofia Sans Condensed","Arial Narrow",sans-serif;font-weigh
 .top{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line)}
 .nav{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:8px max(4vw,14px)}
 .brand{display:flex;align-items:center;gap:8px;font:800 24px/1 "Sofia Sans Condensed",sans-serif;letter-spacing:.02em;color:var(--ink);text-decoration:none;background:none;border:0;cursor:pointer;padding:6px 0}
-.brand svg{width:30px;height:30px;color:var(--acc)}
+.brand svg{width:30px;height:30px}
 .ename{font-weight:600;max-width:28ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-left:12px;border-left:1px solid var(--line)}
 .tabs{display:flex;gap:2px;flex-wrap:wrap}
 .tab{background:none;border:0;color:var(--mut);font:600 15px "Instrument Sans",sans-serif;padding:10px 12px;min-height:44px;border-radius:8px;cursor:pointer}
@@ -35,7 +36,7 @@ h1,h2,h3{font-family:"Sofia Sans Condensed","Arial Narrow",sans-serif;font-weigh
 .navr{margin-left:auto;display:flex;align-items:center;gap:8px}
 .sync{font-size:13px;color:var(--mut);white-space:nowrap}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:8px 14px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:600 14px "Instrument Sans",sans-serif;cursor:pointer;white-space:nowrap;text-decoration:none}
-.btn:hover{border-color:var(--ink)}.btn.pri{background:var(--acc);border-color:var(--acc);color:#141211}.btn.pri:hover{filter:brightness(1.05)}
+.btn:hover{border-color:var(--ink)}.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}.btn.pri:hover{filter:brightness(1.05)}
 .btn.dng{color:var(--acci)}.btn.sm{min-height:32px;padding:4px 10px;font-size:13px}.btn.ic{width:34px;min-height:34px;padding:0;font-size:16px}
 .btn:focus-visible,.tab:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
 input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:8px 10px;min-height:40px;width:100%}
@@ -45,11 +46,11 @@ label.f{display:grid;gap:4px;font-size:13px;color:var(--mut);font-weight:600}
 .tool{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px max(4vw,14px);border-bottom:1px solid var(--line);background:var(--pan)}
 .pill{display:inline-flex;gap:6px;align-items:baseline;padding:6px 12px;border-radius:999px;background:var(--ink);color:var(--bg);font-weight:600;white-space:nowrap}
 .chip{display:inline-block;font-size:12px;font-weight:700;padding:2px 7px;border-radius:5px;background:var(--pan);border:1px solid var(--line);white-space:nowrap}
-.chip.acc{background:var(--acc);border-color:var(--acc);color:#141211}
+.chip.acc{background:var(--acc);border-color:var(--acc);color:#fff}
 .empty{padding:40px 20px;text-align:center;color:var(--mut);border:1.5px dashed var(--line);border-radius:12px}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;z-index:60;max-width:90vw;box-shadow:0 8px 30px #0004}
 </style>
-<header class="top"><nav class="nav" id="nav"><span class="brand">FORGE</span><span class="mut">Loading your estimates…</span></nav></header>
+<header class="top"><nav class="nav" id="nav"><span class="brand">TALLYMARK</span><span class="mut">Loading your estimates…</span></nav></header>
 
 <style>
 .hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:end;border-bottom:1px solid var(--line)}
@@ -89,7 +90,7 @@ table.bq{width:100%;border-collapse:collapse;min-width:980px}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:18px}
 .kpi{border-top:2px solid var(--ink);padding-top:8px}.kpi b{display:block;font:800 24px/1.1 "Sofia Sans Condensed",sans-serif;white-space:nowrap}.kpi span{font-size:13px;color:var(--mut)}
 .mass{display:flex;height:120px;border-radius:4px;overflow:hidden;margin:18px 0 8px}
-.mass i{display:flex;align-items:flex-end;padding:8px;font:700 13px "Instrument Sans",sans-serif;color:#141211;overflow:hidden;white-space:nowrap}
+.mass i{display:flex;align-items:flex-end;padding:8px;font:700 13px "Instrument Sans",sans-serif;color:#fff;overflow:hidden;white-space:nowrap}
 table.gs{width:100%;border-collapse:collapse}.gs td,.gs th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}.gs th{font-size:12px;color:var(--mut)}
 .gs tr.tot td{font-weight:800;font-size:18px;border-top:2px solid var(--ink);border-bottom:0}
 .gs tr.sub td{font-weight:700}
@@ -151,7 +152,7 @@ table.mt{width:100%;border-collapse:collapse;font-size:14px}.mt td,.mt th{paddin
 .spin{display:inline-block;width:16px;height:16px;border:2px solid var(--line);border-top-color:var(--acc);border-radius:50%;animation:sp 1s linear infinite;vertical-align:-3px}
 @keyframes sp{to{transform:rotate(360deg)}}
 </style>
-<main id="main"><section class="band"><h1>FORGE Estimating</h1><p class="mut">Opening your estimates…</p></section></main>
+<main id="main"><section class="band"><h1>TALLYMARK</h1><p class="mut">Opening your estimates…</p></section></main>
 <div id="modal" hidden></div>
 <div id="toast" hidden></div>
 <input type="file" id="fileAny" hidden>
@@ -174,7 +175,7 @@ const rnd=(n,d=2)=>Math.round((n||0)*10**d)/10**d;
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const dstr=t=>{const d=new Date(t);return d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})};
 const TY={L:'Labour',M:'Materials',P:'Plant',S:'Subcontract'};const K4=['L','M','P','S'];
-const COLS=['#ff4a1c','#0d7680','#990f3d','#2f6fd6','#8a5a00','#5b3cc4','#1d6b46','#c2185b'];
+const COLS=['#0b8a5a','#0d7680','#990f3d','#2f6fd6','#8a5a00','#5b3cc4','#1d6b46','#c2185b'];
 const clone=o=>JSON.parse(JSON.stringify(o));
 const normU=u=>{const s=String(u||'').toLowerCase().replace(/[\s.]/g,'').replace('³','3').replace('²','2');
   if(/^(m3|cum|cubm|cubicm)$/.test(s))return'm3';if(/^(m2|sqm|sm|squarem)$/.test(s))return'm2';if(/^(m|lm|linm|rm|mtr)$/.test(s))return'm';
@@ -360,10 +361,10 @@ function itemRate(it,e){const adj=(e&&e.adj)||{};if(it.asm&&AM[it.asm])return as
 const dimV=d=>{const f=['t','l','w','h'].map(k=>d[k]).filter(v=>v!==''&&v!=null).map(num);const p=f.length?f.reduce((a,b)=>a*b,1):0;return d.ded?-p:p};
 const scaleKey=(f,p)=>f+'#'+p;
 function tkQty(m,e){const s=e.scales[scaleKey(m.file,m.page)]||0,P=m.pts;let v=0;
- if(m.kind==='count')v=P.length;else if(!s)v=0;else if(m.kind==='len'){for(let i=1;i<P.length;i++)v+=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);v*=s}
+ if(m.kind==='count')v=P.length;else if(!s)v=0;else if(m.kind==='wall'){let L=0;for(let i=1;i<P.length;i++)L+=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);v=L*s*num(m.h)-(m.op||[]).reduce((a,o)=>a+num(o.n)*num(o.w)*num(o.h),0)}else if(m.kind==='len'){for(let i=1;i<P.length;i++)v+=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);v*=s}
  else{let a=0;for(let i=0;i<P.length;i++){const[x1,y1]=P[i],[x2,y2]=P[(i+1)%P.length];a+=x1*y2-x2*y1}v=Math.abs(a)/2*s*s}
  v*=num(m.mult)||1;return m.ded?-v:v}
-const tkUnit=m=>m.kind==='count'?'nr':m.kind==='len'?((num(m.mult)||1)!==1?'m²':'m'):((num(m.mult)||1)!==1?'m³':'m²');
+const tkUnit=m=>m.kind==='wall'?'m²':m.kind==='count'?'nr':m.kind==='len'?((num(m.mult)||1)!==1?'m²':'m'):((num(m.mult)||1)!==1?'m³':'m²');
 const durQty=(it,e)=>{const w=num(e.dur),u=normU(it.unit);if(/^(month|months|mth|mo)$/.test(u))return w/4.333;if(/^(week|weeks|wk|wks)$/.test(u))return w;if(/^(day|days)$/.test(u))return w*5;return null};
 const isTL=it=>!!it.tl;
 function itemQty(it,e){if(it.tl&&num(e.dur)){const d=durQty(it,e);if(d!=null)return d}if(it.src==='dims')return(it.dims||[]).reduce((a,d)=>a+dimV(d),0);
@@ -397,9 +398,9 @@ function askBox(title,fields,fn,label='Save'){openModal(title,fields.map(f=>f.ty
  [{label,primary:true,fn:m=>{const v={};$$('[data-k]',m.body).forEach(n=>v[n.dataset.k]=n.type==='checkbox'?n.checked:n.value);return fn(v)}}])}
 
 /* ---------- navigation ---------- */
-const LOGO=`<svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M3 10h18c.5 3.6 3.4 5.6 8 5.6V18h-8.6l-2.2 4.2H22V26H8v-3.8h3.6L9.6 18C5.7 17.4 3 14.4 3 10z"/><circle cx="25" cy="6" r="1.6" fill="currentColor"/><circle cx="28.5" cy="9.5" r="1.1" fill="currentColor"/><circle cx="21.5" cy="4" r="1" fill="currentColor"/></svg>`;
+const LOGO=`<svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#0b8a5a"/><rect x="6" y="7" width="20" height="4.6" rx="1.2" fill="#fff"/><rect x="13.7" y="7" width="4.6" height="18.5" rx="1.2" fill="#fff"/><path d="M7.5 24.5 L24.5 15.5" stroke="#f5c542" stroke-width="2.6" stroke-linecap="round"/></svg>`;
 function navHTML(e){const T=(v,l)=>`<button class="tab" data-act="view" data-v="${v}" aria-current="${VIEW===v}">${l}</button>`;
- return `<button class="brand" data-act="view" data-v="home" aria-label="FORGE home">${LOGO}FORGE</button>
+ return `<button class="brand" data-act="view" data-v="home" aria-label="TALLYMARK home">${LOGO}TALLYMARK</button>
  ${e?`<span class="ename" title="${esc(e.name)}">${esc(e.name)}</span><div class="tabs">${T('ws','Worksheet')}${T('tk','Takeoff')}${T('sum','Summary')}${T('rs','Resources')}${T('td',e.mode==='qs'?'Tenders':'Sub quotes')}</div>`:''}
  <div class="navr"><span class="sync" id="sync">${esc(SYNC)}</span>${T('home','Estimates')}${T('lib','Cost library')}${STANDALONE?`<button class="btn sm ${SBUSER?'':'pri'}" data-act="acct">${SBUSER?'Account':'Sign in'}</button>`:''}</div>`}
 
@@ -444,7 +445,7 @@ function bankView(sid,iid){const e=est(),s=e.sections.find(x=>x.id===sid),it=s&&
   if(it.asm&&AM[it.asm])it.note=(it.note?it.note+' · ':'')+'Was '+AM[it.asm].code;it.asm=null;it.rate=rnd(v/U,2)});toast('Rate set from the rate bank')};
  openModal('Market rates',`<p><b>${esc(it.desc)}</b> <span class="mut">per ${esc(it.unit||'unit')}</span></p>
   <div class="kpis" style="margin-top:0"><div class="kpi"><b>${money(m.min,0)}</b><span>Lowest</span></div><div class="kpi"><b>${money(m.med,0)}</b><span>Median of ${m.n}</span></div><div class="kpi"><b>${money(m.max,0)}</b><span>Highest</span></div><div class="kpi"><b>${ours?money(ours,0):'—'}</b><span>Yours incl. OH&P</span></div></div>
-  <p class="mut" style="font-size:13px;margin:0">Past rates are escalated by ${num(LIB.esc??5)}% a year to today. Market rates already include the contractor's overheads and profit, so FORGE removes those (÷${U.toFixed(3)}) when you use one, and the markups put them back.</p>
+  <p class="mut" style="font-size:13px;margin:0">Past rates are escalated by ${num(LIB.esc??5)}% a year to today. Market rates already include the contractor's overheads and profit, so TALLYMARK removes those (÷${U.toFixed(3)}) when you use one, and the markups put them back.</p>
   <div class="scroll"><table class="mt"><thead><tr><th>Description</th><th>Project</th><th>Contractor</th><th>Date</th><th class="num">Rate</th><th class="num">Today</th></tr></thead><tbody>
   ${m.hits.map(h=>`<tr><td>${esc(h.b.desc.slice(0,90))}</td><td>${esc(h.b.project)}${h.b.loc?`<div class="mut" style="font-size:12px">${esc(h.b.loc)}</div>`:''}</td><td>${esc(h.b.contractor||'')}</td><td style="white-space:nowrap">${esc(h.b.date||'')}</td><td class="num">${money(h.b.rate)}</td><td class="num"><b>${money(h.r)}</b></td></tr>`).join('')}</tbody></table></div>`,null,
   [{label:'Use median',primary:true,fn:()=>use(m.med)},{label:'Use lowest',fn:()=>use(m.min)}],true)}
@@ -500,7 +501,7 @@ async function importSheet(title,cb){const file=await pickFile('.xlsx,.xls,.csv,
  const F=[['ref','Item ref'],['desc','Description'],['unit','Unit'],['qty','Quantity'],['rate','Rate'],['amount','Amount']];
  const body=()=>{const width=Math.max(...aoa.slice(0,60).map(r=>r.length),1);const hrow=aoa[hdr]||[];const opts=v=>`<option value="-1">—</option>`+Array.from({length:width},(_,i)=>`<option value="${i}" ${i==v?'selected':''}>${colName(i)}${hrow[i]?' · '+esc(String(hrow[i]).slice(0,24)):''}</option>`).join('');
   const prev=aoa.slice(hdr+1).filter(r=>r.some(v=>v!=='')).slice(0,8);
-  return `<p class="mut">${esc(file.name)} — check the columns FORGE detected, then import.</p><div class="g2">${wb.SheetNames.length>1?`<label class="f">Sheet<select data-x="sheet">${wb.SheetNames.map(n=>`<option ${n===sh?'selected':''}>${esc(n)}</option>`).join('')}</select></label>`:''}<label class="f">Header row (0 = none)<input data-x="hdr" type="number" min="0" value="${hdr+1}"></label></div>
+  return `<p class="mut">${esc(file.name)} — check the columns TALLYMARK detected, then import.</p><div class="g2">${wb.SheetNames.length>1?`<label class="f">Sheet<select data-x="sheet">${wb.SheetNames.map(n=>`<option ${n===sh?'selected':''}>${esc(n)}</option>`).join('')}</select></label>`:''}<label class="f">Header row (0 = none)<input data-x="hdr" type="number" min="0" value="${hdr+1}"></label></div>
   <div class="g2">${F.map(([k,l])=>`<label class="f">${l}<select data-x="col" data-c="${k}">${opts(map[k])}</select></label>`).join('')}</div>
   <div class="scroll"><table class="mt"><thead><tr>${F.map(([,l])=>`<th>${l}</th>`).join('')}</tr></thead><tbody>${prev.map(r=>`<tr>${F.map(([k])=>`<td>${esc(map[k]>=0?String(r[map[k]]).slice(0,60):'')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`};
  openModal(title,'',m=>{m.body.innerHTML=body();m.body.addEventListener('change',ev=>{const x=ev.target.dataset.x;if(x==='sheet'){sh=ev.target.value;load()}else if(x==='hdr'){hdr=Math.max(0,num(ev.target.value))-1}else if(x==='col'){map[ev.target.dataset.c]=+ev.target.value}m.body.innerHTML=body()})},
@@ -521,7 +522,7 @@ function autoPrice(){const e=est();let n=0,tried=0;mut(e=>{for(const s of e.sect
 /* ---------- AI assist ---------- */
 function aiAssist(){const e=est();if(!AI){toast('AI assist is not available in this view');return}
  const asmList=LIB.assemblies.map(a=>`${a.code} | ${a.name} | per ${a.unit} | J$${money(asmCost(a).T)}`).join('\n');
- openModal('AI assist',`<p class="mut">Describe the scope (and paste any site measurements). FORGE drafts sections and items, using your build-ups where they fit. Review everything — AI quantities are only as good as the scope you give it.</p>
+ openModal('AI assist',`<p class="mut">Describe the scope (and paste any site measurements). TALLYMARK drafts sections and items, using your build-ups where they fit. Review everything — AI quantities are only as good as the scope you give it.</p>
   <label class="f">Scope of works and measurements<textarea id="aiScope" rows="8" placeholder="e.g. Construct 12 m × 8 m single-storey office, 150 mm block walls 3 m high, strip footings 600 × 250, zinc roof on timber, 2 doors, 6 windows 1.2 × 1.2…"></textarea></label>
   <div class="row"><button class="btn" data-act="aimatch">Instead: match my unpriced items to build-ups</button></div><div id="aiOut"></div>`,m=>{
   m.body.addEventListener('click',async ev=>{if(!ev.target.closest('[data-act=aimatch]'))return;const c=calc(e);const un=c.items.filter(x=>!x.r.T&&!x.it.asm);if(!un.length){toast('No unpriced items');return}
@@ -540,7 +541,7 @@ function aiAssist(){const e=est();if(!AI){toast('AI assist is not available in t
 
 /* ---------- SUMMARY ---------- */
 function sumOut(e){const c=calc(e),qs=e.mode==='qs',t=c.direct||1;
- const mass=K4.map(k=>`<i style="width:${Math.max(0,c[k])/t*100}%;background:var(--c${k})">${c[k]/t>.09?TY[k]+' '+Math.round(c[k]/t*100)+'%':''}</i>`).join('');
+ const mass=K4.map(k=>`<i style="width:${Math.max(0,c[k])/t*100}%;background:var(--c${k});color:${k==='S'?'var(--ink)':'#fff'}">${c[k]/t>.09?TY[k]+' '+Math.round(c[k]/t*100)+'%':''}</i>`).join('');
  const top=[...c.items].sort((a,b)=>b.amt-a.amt).slice(0,8),mx=top[0]?top[0].amt:1;
  return `<div class="mut">${qs?'Pre-tender estimate':'Bid price'} incl. GCT</div><div class="big">${J(c.total)}</div>
   <div class="kpis"><div class="kpi"><b>${J(c.direct)}</b><span>Net measured work</span></div><div class="kpi"><b>${J(c.sub-c.direct)}</b><span>Prelims, overheads, profit & allowances</span></div><div class="kpi"><b>${J(c.gct)}</b><span>GCT ${num(e.mk.gct)}%</span></div>
@@ -579,62 +580,153 @@ function vSum(e){const qs=e.mode==='qs';
  </div></section>`}
 
 /* ---------- TAKEOFF ---------- */
-const TK={doc:null,img:null,file:'',page:1,pages:0,zoom:0,tool:'sel',pts:[],w:0,h:0,cache:null,ck:'',tok:0,mouse:null};
-async function tkOpen(){const f=await pickFile('.pdf,image/*');if(!f)return;TK.pts=[];TK.ck='';
- try{if(/\.pdf$/i.test(f.name)||f.type==='application/pdf'){if(!window.pdfjsLib){toast('The PDF reader is still loading — try again shortly');return}
-   TK.doc=await pdfjsLib.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise;TK.img=null;TK.pages=TK.doc.numPages}
-  else{const img=new Image();await new Promise((ok,no)=>{img.onload=ok;img.onerror=no;img.src=URL.createObjectURL(f)});TK.img=img;TK.doc=null;TK.pages=1}
-  TK.file=f.name;TK.page=1;TK.zoom=0;TK.tool='sel';render()}catch{toast('Could not open that drawing')}}
-function vTK(e){const has=TK.doc||TK.img,sk=scaleKey(TK.file,TK.page),s=e.scales[sk];
- const ms=e.takeoffs;const items=calc(e).items;
+const TK={doc:null,img:null,file:'',page:1,pages:0,zoom:0,tool:'sel',pts:[],w:0,h:0,cache:null,ck:'',tok:0,mouse:null,est:null,cmp:null,box:null,busy:''};
+/* drawings are kept on this computer (IndexedDB) and, when signed in, in your private Supabase storage */
+const IDB={p:null,open(){return this.p||(this.p=new Promise((ok,no)=>{try{const r=indexedDB.open('forge',1);r.onupgradeneeded=()=>r.result.createObjectStore('drawings');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}catch(err){no(err)}}))},
+ async tx(mode,fn){const db=await this.open();return new Promise((ok,no)=>{const st=db.transaction('drawings',mode).objectStore('drawings');const rq=fn(st);rq.onsuccess=()=>ok(rq.result);rq.onerror=()=>no(rq.error)})},
+ get(k){return this.tx('readonly',s=>s.get(k)).catch(()=>null)},put(k,v){return this.tx('readwrite',s=>s.put(v,k)).catch(()=>null)},del(k){return this.tx('readwrite',s=>s.delete(k)).catch(()=>null)}};
+const DRAWB='forge-drawings';let DRAWCLOUD=null;
+const dKey=(e,name)=>e.id+'/'+name;
+const dPath=(e,name)=>UID+'/'+e.id+'/'+String(name).replace(/[^\w.\-]+/g,'_');
+async function drawCloudPut(e,name,blob){if(!SB||!UID||DRAWCLOUD===false)return;try{const{error}=await SB.storage.from(DRAWB).upload(dPath(e,name),blob,{upsert:true,contentType:blob.type||'application/octet-stream'});
+ if(error){if(/not found|bucket|row-level|policy|unauthorized/i.test(error.message||'')){DRAWCLOUD=false;toast('Drawing saved on this computer. Cloud drawing storage isn’t set up yet — see Account.')}return}DRAWCLOUD=true}catch{}}
+async function drawCloudGet(e,name){if(!SB||!UID)return null;try{const{data,error}=await SB.storage.from(DRAWB).download(dPath(e,name));if(error||!data)return null;return data}catch{return null}}
+async function drawCloudDel(e,name){if(!SB||!UID)return;try{await SB.storage.from(DRAWB).remove([dPath(e,name)])}catch{}}
+async function tkLoadBlob(blob,name){TK.pts=[];TK.ck='';TK.cmp=null;
+ if(/\.pdf$/i.test(name)||blob.type==='application/pdf'){if(!window.pdfjsLib){toast('The PDF reader is still loading — try again shortly');return false}
+  TK.doc=await pdfjsLib.getDocument({data:new Uint8Array(await blob.arrayBuffer())}).promise;TK.img=null;TK.pages=TK.doc.numPages}
+ else{const img=new Image();await new Promise((ok,no)=>{img.onload=ok;img.onerror=no;img.src=URL.createObjectURL(blob)});TK.img=img;TK.doc=null;TK.pages=1}
+ TK.file=name;TK.page=1;TK.zoom=0;return true}
+async function tkOpenDrawing(name){const e=est();if(!e)return;TK.busy='Opening '+name+'…';render();
+ try{let blob=await IDB.get(dKey(e,name));if(!blob){blob=await drawCloudGet(e,name);if(blob)await IDB.put(dKey(e,name),blob)}
+  if(!blob){TK.busy='';toast('This drawing isn’t on this computer yet. Click “Re-attach” and pick the same file.');TK.est=e.id;TK.file='';TK.doc=null;TK.img=null;TK.missing=name;render();return}
+  TK.missing='';if(await tkLoadBlob(blob,name)){TK.est=e.id;if(e.drawLast!==name){e.drawLast=name;saveEst(e)}}}catch{toast('Could not open that drawing')}TK.busy='';render()}
+async function tkAdd(replace){const e=est();const f=await pickFile('.pdf,image/*');if(!f)return;const name=replace||f.name;
+ await IDB.put(dKey(e,name),f);const exists=(e.drawings||[]).some(d=>d.name===name);
+ mut(e=>{e.drawings=e.drawings||[];if(!exists)e.drawings.push({name,size:f.size,added:Date.now()});e.drawLast=name});
+ drawCloudPut(e,name,f);await tkOpenDrawing(name)}
+function tkEnsure(e){if(TK.est!==e.id){TK.doc=null;TK.img=null;TK.file='';TK.pts=[];TK.cmp=null;TK.est=e.id;TK.missing='';
+  const last=e.drawLast&&(e.drawings||[]).some(d=>d.name===e.drawLast)?e.drawLast:((e.drawings||[])[0]||{}).name;if(last)setTimeout(()=>tkOpenDrawing(last),0)}}
+function vTK(e){tkEnsure(e);const has=TK.doc||TK.img,sk=scaleKey(TK.file,TK.page),s=e.scales[sk],D=e.drawings||[];
+ const ms=e.takeoffs.filter(m=>!has||m.file===TK.file);const items=calc(e).items;
  const scaleTxt=s?(TK.doc?`1:${Math.round(s*72/0.0254)}`:`${(s*1000).toFixed(2)} mm/px`):'Not set';
- const T=(v,l)=>`<button data-act="tool" data-v="${v}" aria-pressed="${TK.tool===v}">${l}</button>`;
- return `<div class="tool"><button class="btn pri" data-act="tkopen">${has?'Open another drawing':'Open drawing (PDF or image)'}</button>
-  ${has?`<span class="row"><button class="btn ic" data-act="tkpage" data-d="-1" aria-label="Previous page" ${TK.page>1?'':'disabled'}>‹</button><span style="white-space:nowrap">Page ${TK.page} / ${TK.pages}</span><button class="btn ic" data-act="tkpage" data-d="1" aria-label="Next page" ${TK.page<TK.pages?'':'disabled'}>›</button></span>
+ const T=(v,l,t)=>`<button data-act="tool" data-v="${v}" aria-pressed="${TK.tool===v}" title="${t||''}">${l}</button>`;
+ return `<div class="tool" style="padding-bottom:6px"><span class="row" style="gap:6px">${D.map(d=>`<button class="btn sm ${d.name===TK.file?'pri':''}" data-act="tkdraw" data-n="${esc(d.name)}" title="${esc(d.name)}">${esc(d.name.length>28?d.name.slice(0,26)+'…':d.name)}</button>`).join('')}<button class="btn sm" data-act="tkopen">+ Add drawing</button>${TK.file?`<button class="btn ic dng" data-act="tkdrawdel" data-n="${esc(TK.file)}" title="Remove this drawing from the estimate" aria-label="Remove drawing">×</button>`:''}</span>
+  ${TK.busy?`<span class="mut"><span class="spin"></span> <span id="tkBusy">${esc(TK.busy)}</span></span>`:''}</div>
+  ${has?`<div class="tool" style="padding-top:6px"><span class="row"><button class="btn ic" data-act="tkpage" data-d="-1" aria-label="Previous page" ${TK.page>1?'':'disabled'}>‹</button><span style="white-space:nowrap">Page ${TK.page} / ${TK.pages}</span><button class="btn ic" data-act="tkpage" data-d="1" aria-label="Next page" ${TK.page<TK.pages?'':'disabled'}>›</button></span>
   <span class="row"><button class="btn ic" data-act="tkzoom" data-d="0.8" aria-label="Zoom out">−</button><button class="btn sm" data-act="tkfit">Fit</button><button class="btn ic" data-act="tkzoom" data-d="1.25" aria-label="Zoom in">+</button></span>
-  <span class="seg">${T('sel','Pan')}${T('cal','Calibrate')}${T('len','Length')}${T('area','Area')}${T('count','Count')}</span>
-  ${TK.doc?`<select data-k="tkscale" style="width:auto" aria-label="Drawing scale"><option value="">Scale: ${scaleTxt}</option>${[20,50,100,200,500,1000].map(d=>`<option value="${d}">1:${d} (sheet at 100%)</option>`).join('')}</select>`:`<span class="chip">Scale: ${scaleTxt}</span>`}
-  <span id="tkAct">${tkActHTML()}</span>`:''}</div>
- <div class="tkgrid"><div id="tkWrap">${has?`<div class="tkpage"><canvas id="tkCv"></canvas><svg id="tkSvg" class="${TK.tool==='sel'?'sel':''}"></svg></div>`
-  :`<div class="empty" style="margin:30px auto;max-width:520px"><h3 style="font-size:26px;color:var(--ink)">Measure straight off the drawings</h3><p>Open a PDF or image, set the scale (pick the drawing scale or calibrate on a known dimension), then click to measure lengths, areas and counts. Link each measurement to a bill item and its quantity updates itself.</p><p style="font-size:13px">Drawings stay on your device and are not saved — open the same file again to see its markups. Measured quantities are saved with the estimate.</p></div>`}</div>
- <aside class="tkside"><h3 style="font-size:22px;margin-bottom:8px">Measurements</h3>${ms.length?ms.map(m=>`<div class="tkm"><div class="row"><span><span class="sw" style="background:${esc(m.col)}"></span><b>${esc(m.name)}</b></span><span class="grow"></span><b>${qf(rnd(tkQty(m,e),3))} ${tkUnit(m)}</b></div>
-   <div class="mut" style="font-size:12px">${esc(m.file)} · page ${m.page} · ${m.kind==='len'?'length':m.kind}${(num(m.mult)||1)!==1?` × ${qf(m.mult)}`:''}${m.ded?' · deduction':''}${!e.scales[scaleKey(m.file,m.page)]&&m.kind!=='count'?' · <span class="unp">no scale on this page</span>':''}</div>
+  <span class="seg">${T('sel','Pan')}${T('cal','Calibrate')}${T('len','Length')}${T('wall','Wall','Wall length × height, minus openings')}${T('area','Area')}${T('count','Count')}${T('auto','Auto-count','Box one symbol — TALLYMARK finds the rest')}</span>
+  ${TK.doc?`<select data-k="tkscale" style="width:auto" aria-label="Drawing scale"><option value="">Scale: ${scaleTxt}</option>${[20,50,75,100,200,500,1000].map(d=>`<option value="${d}">1:${d} (sheet at 100%)</option>`).join('')}</select>`:`<span class="chip">Scale: ${scaleTxt}</span>`}
+  ${TK.cmp?`<span class="chip" style="font-size:13px;padding:6px 10px">Comparing with ${esc(TK.cmp.name)} · <b style="color:#0a7a3e">green = new</b> · <b style="color:#c8321b">red = removed</b> · ${TK.cmp.pct}% changed</span><button class="btn sm" data-act="tkcmpoff">Stop comparing</button>`:`<button class="btn sm" data-act="tkcmp" title="Overlay an earlier revision to see what changed">Compare revision</button>`}
+  <span id="tkAct">${tkActHTML()}</span></div>`:''}
+ <div class="tkgrid"><div id="tkWrap">${has?`<div class="tkpage"><canvas id="tkCv"></canvas><canvas id="tkCmp" style="position:absolute;inset:0;pointer-events:none;${TK.cmp?'':'display:none'}"></canvas><svg id="tkSvg" class="${TK.tool==='sel'?'sel':''}"></svg></div>`
+  :TK.missing?`<div class="empty" style="margin:30px auto;max-width:520px"><h3 style="font-size:24px;color:var(--ink)">${esc(TK.missing)} isn’t on this computer</h3><p>It was added on another device and isn’t in cloud storage yet. Pick the same file to re-attach it — your measurements are already saved.</p><button class="btn pri" data-act="tkreattach" data-n="${esc(TK.missing)}">Re-attach file</button></div>`
+  :`<div class="empty" style="margin:30px auto;max-width:560px"><h3 style="font-size:26px;color:var(--ink)">Measure straight off the drawings</h3><p>Add the PDF or image drawings for this job. They’re saved with the estimate and reopen automatically. Set the scale, then measure lengths, walls (with openings deducted), areas and counts — or let <b>Auto-count</b> find every door, light or outlet from one example. Link a measurement to a bill item and its quantity updates itself.</p><button class="btn pri" data-act="tkopen">Add drawing</button></div>`}</div>
+ <aside class="tkside"><h3 style="font-size:22px;margin-bottom:8px">Measurements${has?` <span class="mut" style="font-size:14px;font-weight:600">on this drawing</span>`:''}</h3>${ms.length?ms.map(m=>`<div class="tkm"><div class="row"><span><span class="sw" style="background:${esc(m.col)}"></span><b>${esc(m.name)}</b></span><span class="grow"></span><b>${qf(rnd(tkQty(m,e),3))} ${tkUnit(m)}</b></div>
+   <div class="mut" style="font-size:12px">${has?'':esc(m.file)+' · '}page ${m.page} · ${({len:'length',wall:'wall',area:'area',count:'count'})[m.kind]||m.kind}${m.kind==='wall'?` · ${qf(m.h)} m high${(m.op||[]).length?` · ${(m.op||[]).reduce((a,o)=>a+num(o.n),0)} openings`:''}`:''}${(num(m.mult)||1)!==1?` × ${qf(m.mult)}`:''}${m.ded?' · deduction':''}${!e.scales[scaleKey(m.file,m.page)]&&m.kind!=='count'?' · <span class="unp">no scale on this page</span>':''}</div>
    <select data-k="tklink" data-m="${m.id}" aria-label="Linked item"><option value="">Not linked to an item</option>${items.map(x=>`<option value="${x.it.id}" ${(x.it.tk||[]).includes(m.id)?'selected':''}>${esc(x.s.name.slice(0,14))} ${esc(x.it.ref)} — ${esc(x.it.desc.slice(0,48))}</option>`).join('')}</select>
-   <div class="row">${m.file===TK.file&&has?`<button class="btn sm" data-act="tkgo" data-m="${m.id}">Show</button>`:''}<button class="btn sm" data-act="tkedit" data-m="${m.id}">Edit</button><button class="btn sm dng" data-act="tkdel" data-m="${m.id}">Delete</button></div></div>`).join(''):'<p class="mut">No measurements yet.</p>'}</aside></div>`}
-const tkActHTML=()=>TK.pts.length?`<span class="row"><span class="mut" style="font-size:13px">${TK.pts.length} pt${TK.pts.length>1?'s':''}</span><button class="btn sm pri" data-act="tkfinish">Finish (Enter)</button><button class="btn sm" data-act="tkcancel">Cancel (Esc)</button></span>`:TK.tool==='sel'?'':`<span class="mut" style="font-size:13px">${TK.tool==='cal'?'Click two ends of a known dimension':TK.tool==='count'?'Click each item to count':'Click points · double-click or Enter to finish · Shift keeps it square'}</span>`;
+   <div class="row">${m.file===TK.file&&has?`<button class="btn sm" data-act="tkgo" data-m="${m.id}">Show</button>`:''}<button class="btn sm" data-act="tkedit" data-m="${m.id}">Edit</button><button class="btn sm dng" data-act="tkdel" data-m="${m.id}">Delete</button></div></div>`).join(''):'<p class="mut">No measurements yet.</p>'}
+   ${has&&e.takeoffs.length>ms.length?`<p class="mut" style="font-size:13px">${e.takeoffs.length-ms.length} more on other drawings.</p>`:''}</aside></div>`}
+const tkActHTML=()=>TK.pts.length&&TK.tool!=='auto'?`<span class="row"><span class="mut" style="font-size:13px">${TK.pts.length} ${TK.tool==='count'?'counted — click a dot to remove it':'pt'+(TK.pts.length>1?'s':'')}</span><button class="btn sm pri" data-act="tkfinish">Finish (Enter)</button><button class="btn sm" data-act="tkcancel">Cancel (Esc)</button></span>`:TK.tool==='sel'?'':`<span class="mut" style="font-size:13px">${({cal:'Click two ends of a known dimension',count:'Click each item to count',auto:TK.box&&TK.box.length===1?'Now click the opposite corner of the box':'Click two corners to box ONE symbol (a door, light, outlet…)',wall:'Click along the wall centre line · double-click or Enter to finish'})[TK.tool]||'Click points · double-click or Enter to finish · Shift keeps it square'}</span>`;
 async function tkPaint(){const wrap=$('#tkWrap');if(!wrap||!(TK.doc||TK.img))return;const tok=++TK.tok;
  try{let pg=null;if(TK.doc){pg=await TK.doc.getPage(TK.page);const v=pg.getViewport({scale:1});TK.w=v.width;TK.h=v.height}else{TK.w=TK.img.naturalWidth;TK.h=TK.img.naturalHeight}
   if(!TK.zoom)TK.zoom=Math.max(.05,Math.min(6,(wrap.clientWidth-28)/TK.w));const dpr=Math.min(2,window.devicePixelRatio||1),key=TK.file+'|'+TK.page+'|'+TK.zoom;
   if(TK.ck!==key){const off=document.createElement('canvas');off.width=Math.round(TK.w*TK.zoom*dpr);off.height=Math.round(TK.h*TK.zoom*dpr);const ctx=off.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,off.width,off.height);
    if(pg)await pg.render({canvasContext:ctx,viewport:pg.getViewport({scale:TK.zoom*dpr})}).promise;else ctx.drawImage(TK.img,0,0,off.width,off.height);if(tok!==TK.tok)return;TK.cache=off;TK.ck=key}
   const cv=$('#tkCv'),svg=$('#tkSvg');if(!cv||!svg)return;cv.width=TK.cache.width;cv.height=TK.cache.height;cv.style.width=TK.w*TK.zoom+'px';cv.style.height=TK.h*TK.zoom+'px';cv.getContext('2d').drawImage(TK.cache,0,0);
+  const cc=$('#tkCmp');if(cc&&TK.cmp&&TK.cmp.page===TK.page){cc.width=TK.cmp.cv.width;cc.height=TK.cmp.cv.height;cc.style.width=cv.style.width;cc.style.height=cv.style.height;cc.style.display='';cc.getContext('2d').drawImage(TK.cmp.cv,0,0)}else if(cc)cc.style.display='none';
   svg.setAttribute('viewBox',`0 0 ${TK.w} ${TK.h}`);tkOverlay()}catch{toast('Could not draw that page')}}
 const cent=P=>{const n=P.length||1;return[P.reduce((a,p)=>a+p[0],0)/n,P.reduce((a,p)=>a+p[1],0)/n]};
 function tkOverlay(){const svg=$('#tkSvg'),e=est();if(!svg||!e)return;const z=TK.zoom||1,fs=13/z,sw=2/z,r=4/z;let h='';
  const lbl=(x,y,t,c)=>`<text x="${x}" y="${y}" font-size="${fs}" font-family="Instrument Sans,sans-serif" font-weight="700" fill="${c}" stroke="#fff" stroke-width="${3/z}" paint-order="stroke">${esc(t)}</text>`;
  e.takeoffs.filter(m=>m.file===TK.file&&m.page===TK.page).forEach(m=>{const P=m.pts.map(p=>p.join(',')).join(' '),c=esc(m.col);
   if(m.kind==='len')h+=`<polyline points="${P}" fill="none" stroke="${c}" stroke-width="${sw*1.6}" stroke-linejoin="round" ${m.ded?`stroke-dasharray="${6/z}"`:''}/>`;
+  else if(m.kind==='wall')h+=`<polyline points="${P}" fill="none" stroke="${c}" stroke-opacity=".45" stroke-width="${sw*5}" stroke-linejoin="round"/><polyline points="${P}" fill="none" stroke="${c}" stroke-width="${sw}"/>`;
   else if(m.kind==='area')h+=`<polygon points="${P}" fill="${c}" fill-opacity="${m.ded?.08:.2}" stroke="${c}" stroke-width="${sw}" ${m.ded?`stroke-dasharray="${6/z}"`:''}/>`;
   else h+=m.pts.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="${r*1.8}" fill="${c}" stroke="#fff" stroke-width="${1/z}"/>`).join('');
-  const ct=m.kind==='len'?m.pts[Math.floor((m.pts.length-1)/2)]:cent(m.pts);h+=lbl(ct[0]+r*2,ct[1]-r*2,`${m.name} ${qf(rnd(tkQty(m,e),2))} ${tkUnit(m)}`,c)});
- if(TK.pts.length){const P=[...TK.pts,...(TK.mouse&&TK.tool!=='count'?[TK.mouse]:[])];const c='#ff4a1c';
-  if(TK.tool==='count')h+=P.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="${r*1.8}" fill="${c}"/>`).join('');
-  else h+=`<polyline points="${P.map(p=>p.join(',')).join(' ')}${TK.tool==='area'&&P.length>2?' '+P[0].join(','):''}" fill="${TK.tool==='area'?c:'none'}" fill-opacity=".15" stroke="${c}" stroke-width="${sw}" stroke-dasharray="${5/z}"/>`+TK.pts.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="${r}" fill="${c}"/>`).join('');
-  const s=e.scales[scaleKey(TK.file,TK.page)];if(s&&TK.tool!=='count'&&TK.tool!=='cal'){const tmp={kind:TK.tool,pts:P,mult:1,file:TK.file,page:TK.page};const L=P[P.length-1];h+=lbl(L[0]+r*2,L[1]+r*4,`${qf(rnd(tkQty(tmp,e),2))} ${tkUnit(tmp)}`,c)}}
+  const ct=m.kind==='len'||m.kind==='wall'?m.pts[Math.floor((m.pts.length-1)/2)]:cent(m.pts);h+=lbl(ct[0]+r*2,ct[1]-r*2,`${m.name} ${qf(rnd(tkQty(m,e),2))} ${tkUnit(m)}`,c)});
+ if(TK.box&&TK.box.length){const a=TK.box[0],b=TK.box[1]||TK.mouse;if(b)h+=`<rect x="${Math.min(a[0],b[0])}" y="${Math.min(a[1],b[1])}" width="${Math.abs(b[0]-a[0])}" height="${Math.abs(b[1]-a[1])}" fill="#0b8a5a" fill-opacity=".1" stroke="#0b8a5a" stroke-width="${sw}" stroke-dasharray="${5/z}"/>`}
+ if(TK.pts.length){const P=[...TK.pts,...(TK.mouse&&TK.tool!=='count'?[TK.mouse]:[])];const c='#0b8a5a';
+  if(TK.tool==='count')h+=P.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="${r*1.8}" fill="${c}" stroke="#fff" stroke-width="${1/z}"/>`).join('');
+  else h+=`<polyline points="${P.map(p=>p.join(',')).join(' ')}${TK.tool==='area'&&P.length>2?' '+P[0].join(','):''}" fill="${TK.tool==='area'?c:'none'}" fill-opacity=".15" stroke="${c}" stroke-width="${TK.tool==='wall'?sw*4:sw}" stroke-opacity="${TK.tool==='wall'?.5:1}" stroke-dasharray="${5/z}"/>`+TK.pts.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="${r}" fill="${c}"/>`).join('');
+  const s=e.scales[scaleKey(TK.file,TK.page)];if(s&&TK.tool!=='count'&&TK.tool!=='cal'){const tmp={kind:TK.tool==='wall'?'len':TK.tool,pts:P,mult:1,file:TK.file,page:TK.page};const L=P[P.length-1];h+=lbl(L[0]+r*2,L[1]+r*4,`${qf(rnd(tkQty(tmp,e),2))} ${tkUnit(tmp)}`,c)}}
  svg.innerHTML=h;const a=$('#tkAct');if(a)a.innerHTML=tkActHTML()}
 function tkPt(ev){const svg=$('#tkSvg'),rc=svg.getBoundingClientRect();let x=(ev.clientX-rc.left)/rc.width*TK.w,y=(ev.clientY-rc.top)/rc.height*TK.h;
  const L=TK.pts[TK.pts.length-1];if(ev.shiftKey&&L){if(Math.abs(x-L[0])>Math.abs(y-L[1]))y=L[1];else x=L[0]}return[rnd(x,2),rnd(y,2)]}
+/* wall tool: length × height − openings */
+function wallBox(init,onSave){const w={name:init.name||'Wall',h:init.h??3,op:clone(init.op||[]),link:init.link||''};const e=est(),items=calc(e).items;const s=e.scales[scaleKey(init.file||TK.file,init.page||TK.page)]||0;
+ let L=0;const P=init.pts;for(let i=1;i<P.length;i++)L+=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);L*=s;
+ const tot=()=>L*num(w.h)-w.op.reduce((a,o)=>a+num(o.n)*num(o.w)*num(o.h),0);
+ const body=()=>`<div class="g2"><label class="f">Name<input data-w="name" value="${esc(w.name)}"></label><label class="f">Wall height (m)<input data-w="h" inputmode="decimal" value="${esc(w.h)}"></label></div>
+  <div class="ftr" style="background:none;border:1px solid var(--line)"><span>Measured length</span><span>${qf(rnd(L,2))} m${s?'':' — set the scale first'}</span></div>
+  <div><b>Openings to deduct</b><div class="scroll"><table class="mt"><thead><tr><th>Description</th><th>No.</th><th>Width (m)</th><th>Height (m)</th><th class="num">Area</th><th></th></tr></thead><tbody>
+  ${w.op.map((o,i)=>`<tr><td><input data-o="${i}.t" value="${esc(o.t||'')}" placeholder="e.g. Window W1"></td>${['n','w','h'].map(k=>`<td><input data-o="${i}.${k}" inputmode="decimal" value="${esc(o[k])}" style="width:80px"></td>`).join('')}<td class="num" id="wo${i}">${qf(rnd(num(o.n)*num(o.w)*num(o.h),2))}</td><td><button class="btn ic dng" data-x="del" data-i="${i}" aria-label="Remove">×</button></td></tr>`).join('')}</tbody></table></div>
+  <div class="row"><button class="btn sm" data-x="add">Add opening</button><button class="btn sm" data-x="door">+ Door 0.9 × 2.1</button><button class="btn sm" data-x="win">+ Window 1.2 × 1.2</button></div></div>
+  ${init.isNew?`<label class="f">Link to bill item<select data-w="link"><option value="">Not linked</option>${items.map(x=>`<option value="${x.it.id}">${esc(x.s.name.slice(0,14))} ${esc(x.it.ref)} — ${esc(x.it.desc.slice(0,50))}</option>`).join('')}</select></label>`:''}
+  <div class="ftr"><span>Net wall area</span><span id="wTot">${qf(rnd(tot(),2))} m²</span></div>`;
+ openModal(init.isNew?'Save wall':'Edit wall','',m=>{const draw=()=>{m.body.innerHTML=body()};draw();
+  m.body.addEventListener('input',ev=>{const t=ev.target;if(t.dataset.w)w[t.dataset.w]=t.value;else if(t.dataset.o){const[i,k]=t.dataset.o.split('.');w.op[+i][k]=t.value;const c=$('#wo'+i);if(c)c.textContent=qf(rnd(num(w.op[+i].n)*num(w.op[+i].w)*num(w.op[+i].h),2))}$('#wTot').textContent=qf(rnd(tot(),2))+' m²'});
+  m.body.addEventListener('change',ev=>{if(ev.target.dataset.w==='link')w.link=ev.target.value});
+  m.body.addEventListener('click',ev=>{const x=ev.target.dataset.x;if(!x)return;if(x==='del')w.op.splice(+ev.target.dataset.i,1);else w.op.push(x==='door'?{t:'Door',n:1,w:.9,h:2.1}:x==='win'?{t:'Window',n:1,w:1.2,h:1.2}:{t:'',n:1,w:'',h:''});draw()})},
+  [{label:'Save',primary:true,fn:()=>onSave({name:w.name||'Wall',h:num(w.h),op:w.op.filter(o=>num(o.n)&&num(o.w)&&num(o.h)).map(o=>({t:o.t,n:num(o.n),w:num(o.w),h:num(o.h)})),link:w.link})}],true)}
 function tkFinish(){const e=est(),P=TK.pts,k=TK.tool;
  if(k==='cal'){if(P.length<2)return;const d=Math.hypot(P[1][0]-P[0][0],P[1][1]-P[0][1]);TK.pts=[];tkOverlay();
   askBox('Calibrate scale',[{k:'len',label:'Real length between the two points (metres)',type:'number',v:''}],v=>{const L=num(v.len);if(!L||!d){toast('Enter a length');return false}mut(e=>{e.scales[scaleKey(TK.file,TK.page)]=L/d});TK.tool='len';toast('Scale set for this page')});return}
- if((k==='len'&&P.length<2)||(k==='area'&&P.length<3)||(k==='count'&&!P.length)){toast(k==='area'?'An area needs at least 3 points':'Add more points first');return}
- const pts=clone(P);TK.pts=[];tkOverlay();const n=e.takeoffs.filter(m=>m.kind===k).length+1;const items=calc(e).items;
- askBox('Save measurement',[{k:'name',label:'Name',v:(k==='len'?'Length ':k==='area'?'Area ':'Count ')+n},{k:'mult',label:k==='len'?'Multiply by (e.g. wall height in m for wall area)':k==='area'?'Multiply by (e.g. depth in m for volume)':'Multiply by',type:'number',v:1},{k:'ded',label:'This is a deduction (e.g. an opening)',type:'check',v:false},
-  {k:'link',label:'Link to bill item',type:'select',v:'',opts:[['','Not linked'],...items.map(x=>[x.it.id,`${x.s.name.slice(0,14)} ${x.it.ref} — ${x.it.desc.slice(0,50)}`])]}],v=>{
-  mut(e=>{const id=uid();e.takeoffs.push({id,name:v.name||'Measurement',kind:k,file:TK.file,page:TK.page,pts,mult:num(v.mult)||1,ded:!!v.ded,col:COLS[e.takeoffs.length%COLS.length]});
-   if(v.link){for(const s of e.sections)for(const it of s.items)if(it.id===v.link){if(it.src!=='tk'){it.src='tk';it.tk=[]}it.tk.push(id)}}})})}
+ if(((k==='len'||k==='wall')&&P.length<2)||(k==='area'&&P.length<3)||(k==='count'&&!P.length)){toast(k==='area'?'An area needs at least 3 points':'Add more points first');return}
+ const pts=clone(P);TK.pts=[];tkOverlay();const items=calc(e).items;
+ const save=(o,link)=>mut(e=>{const id=uid();e.takeoffs.push(Object.assign({id,file:TK.file,page:TK.page,pts,mult:1,ded:false,col:COLS[e.takeoffs.length%COLS.length]},o));
+  if(link){for(const s of e.sections)for(const it of s.items)if(it.id===link){if(it.src!=='tk'){it.src='tk';it.tk=[]}it.tk.push(id)}}});
+ if(k==='wall'){const n=e.takeoffs.filter(m=>m.kind==='wall').length+1;wallBox({isNew:true,name:'Wall '+n,h:3,op:[],pts},w=>save({name:w.name,kind:'wall',h:w.h,op:w.op},w.link));return}
+ const n=e.takeoffs.filter(m=>m.kind===k).length+1;
+ askBox('Save measurement',[{k:'name',label:'Name',v:(k==='len'?'Length ':k==='area'?'Area ':'Count ')+n},{k:'mult',label:k==='len'?'Multiply by (e.g. a height in m)':k==='area'?'Multiply by (e.g. depth in m for volume)':'Multiply by',type:'number',v:1},{k:'ded',label:k==='area'?'This is a cut-out / deduction (e.g. a courtyard or void)':'This is a deduction',type:'check',v:false},
+  {k:'link',label:'Link to bill item',type:'select',v:'',opts:[['','Not linked'],...items.map(x=>[x.it.id,`${x.s.name.slice(0,14)} ${x.it.ref} — ${x.it.desc.slice(0,50)}`])]}],v=>save({name:v.name||'Measurement',kind:k,mult:num(v.mult)||1,ded:!!v.ded},v.link))}
 function tkLink(mid,iid){mut(e=>{for(const s of e.sections)for(const it of s.items){if(it.tk&&it.tk.includes(mid)&&it.id!==iid){it.tk=it.tk.filter(x=>x!==mid);if(!it.tk.length&&it.src==='tk'){it.src='qty'}}
   if(it.id===iid&&!(it.tk||[]).includes(mid)){if(it.src!=='tk'){it.src='tk';it.tk=[]}it.tk.push(mid)}}})}
+/* page raster for image analysis (auto-count, revision compare) */
+async function tkRaster(src,page,W){let w,h,pg=null;if(src.doc){pg=await src.doc.getPage(page);const v=pg.getViewport({scale:1});w=v.width;h=v.height}else{w=src.img.naturalWidth;h=src.img.naturalHeight}
+ const sc=W/w,H=Math.round(h*sc),cv=document.createElement('canvas');cv.width=W;cv.height=H;const ctx=cv.getContext('2d',{willReadFrequently:true});ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
+ if(pg)await pg.render({canvasContext:ctx,viewport:pg.getViewport({scale:sc})}).promise;else ctx.drawImage(src.img,0,0,W,H);
+ const d=ctx.getImageData(0,0,W,H).data,g=new Float32Array(W*H);for(let i=0;i<W*H;i++)g[i]=1-(d[i*4]*.299+d[i*4+1]*.587+d[i*4+2]*.114)/255;return{g,W,H,sc}}
+const yieldUI=()=>new Promise(r=>setTimeout(r,0));
+function downs(g,W,H,f){const w=Math.floor(W/f),h=Math.floor(H/f),o=new Float32Array(w*h);for(let y=0;y<h;y++)for(let x=0;x<w;x++){let s=0;for(let j=0;j<f;j++)for(let i=0;i<f;i++)s+=g[(y*f+j)*W+x*f+i];o[y*w+x]=s/(f*f)}return{g:o,W:w,H:h}}
+function crop(g,W,x0,y0,w,h){const o=new Float32Array(w*h);for(let y=0;y<h;y++)for(let x=0;x<w;x++)o[y*w+x]=g[(y0+y)*W+x0+x];return o}
+function rot90(t,w,h){const o=new Float32Array(w*h);for(let y=0;y<h;y++)for(let x=0;x<w;x++)o[x*h+(h-1-y)]=t[y*w+x];return o}
+function prepT(t,w,h){let m=0;for(const v of t)m+=v;m/=t.length;const z=new Float32Array(t.length);let n=0;for(let i=0;i<t.length;i++){z[i]=t[i]-m;n+=z[i]*z[i]}return{z,w,h,n:Math.sqrt(n)}}
+function integ(g,W,H){const S=new Float64Array((W+1)*(H+1)),Q=new Float64Array((W+1)*(H+1));for(let y=0;y<H;y++){let rs=0,rq=0;for(let x=0;x<W;x++){const v=g[y*W+x];rs+=v;rq+=v*v;S[(y+1)*(W+1)+x+1]=S[y*(W+1)+x+1]+rs;Q[(y+1)*(W+1)+x+1]=Q[y*(W+1)+x+1]+rq}}return{S,Q}}
+function nccAt(g,W,I,T,x,y){const W1=W+1,a=y*W1+x,b=y*W1+x+T.w,c=(y+T.h)*W1+x,d=(y+T.h)*W1+x+T.w,n=T.w*T.h;const s=I.S[d]-I.S[b]-I.S[c]+I.S[a],q=I.Q[d]-I.Q[b]-I.Q[c]+I.Q[a];const v=q-s*s/n;if(v<1e-4)return 0;
+ let cr=0;for(let j=0;j<T.h;j++){const ro=(y+j)*W+x,to=j*T.w;for(let i=0;i<T.w;i++)cr+=T.z[to+i]*g[ro+i]}return cr/(T.n*Math.sqrt(v))}
+async function autoCount(box,opt){const R=await tkRaster(TK,TK.page,1600),k=R.sc;
+ const x0=Math.max(0,Math.round(Math.min(box[0][0],box[1][0])*k)),y0=Math.max(0,Math.round(Math.min(box[0][1],box[1][1])*k)),tw=Math.round(Math.abs(box[1][0]-box[0][0])*k),th=Math.round(Math.abs(box[1][1]-box[0][1])*k);
+ if(tw<6||th<6)throw new Error('Box is too small — zoom in and draw it around one whole symbol');
+ const f=Math.max(1,Math.round(Math.max(tw,th)/14)),C=downs(R.g,R.W,R.H,f),IC=integ(C.g,C.W,C.H),IF=integ(R.g,R.W,R.H);
+ let tF=crop(R.g,R.W,x0,y0,tw,th),fw=tw,fh=th;const fulls=[],coars=[];
+ for(let r=0;r<(opt.rot?4:1);r++){fulls.push(prepT(tF,fw,fh));const cw=Math.max(3,Math.floor(fw/f)),ch=Math.max(3,Math.floor(fh/f));const tc=new Float32Array(cw*ch);for(let y=0;y<ch;y++)for(let x=0;x<cw;x++){let s=0,c=0;for(let j=0;j<f;j++)for(let i=0;i<f;i++){const yy=y*f+j,xx=x*f+i;if(yy<fh&&xx<fw){s+=tF[yy*fw+xx];c++}}tc[y*cw+x]=s/c}coars.push(prepT(tc,cw,ch));tF=rot90(tF,fw,fh);[fw,fh]=[fh,fw]}
+ const cand=[],thr=opt.thr*.8;for(let ri=0;ri<coars.length;ri++){const T=coars[ri];for(let y=0;y+T.h<=C.H;y++){for(let x=0;x+T.w<=C.W;x++){const s=nccAt(C.g,C.W,IC,T,x,y);if(s>=thr)cand.push({x,y,s,ri})}if(y%40===0){TK.busy=`Searching… ${Math.round(((ri+y/C.H)/coars.length)*100)}%`;const b=$('#tkBusy');if(b)b.textContent=TK.busy;await yieldUI()}}}
+ cand.sort((a,b)=>b.s-a.s);const pre=[];for(const c of cand){if(pre.length>4000)break;if(!pre.some(p=>p.ri===c.ri&&Math.abs(p.x-c.x)<=1&&Math.abs(p.y-c.y)<=1))pre.push(c)}
+ const hits=[];for(const c of pre){const T=fulls[c.ri];let best=0,bx=0,by=0;for(let dy=-f;dy<=f;dy++)for(let dx=-f;dx<=f;dx++){const x=c.x*f+dx,y=c.y*f+dy;if(x<0||y<0||x+T.w>R.W||y+T.h>R.H)continue;const s=nccAt(R.g,R.W,IF,T,x,y);if(s>best){best=s;bx=x;by=y}}
+  if(best>=opt.thr*.9)hits.push({x:(bx+T.w/2)/k,y:(by+T.h/2)/k,s:best})}
+ hits.sort((a,b)=>b.s-a.s);const minD=Math.min(tw,th)/k*.6;const keep=[];for(const h of hits){if(!keep.some(q=>Math.hypot(q.x-h.x,q.y-h.y)<minD))keep.push(h)}return keep}
+async function autoRun(box){const opt={thr:.72,rot:false};
+ const go=async()=>{TK.busy='Searching the drawing…';render();try{const all=await autoCount(box,opt);TK.busy='';TK.auto={all,box};pickThr()}catch(err){TK.busy='';render();toast(err&&err.message||'Auto-count failed')}};
+ const pickThr=()=>{const A=TK.auto.all;const show=t=>{TK.pts=A.filter(h=>h.s>=t).map(h=>[rnd(h.x,2),rnd(h.y,2)]);TK.tool='count';tkOverlay()};
+  openModal('Auto-count',`<p>TALLYMARK found <b id="acN">0</b> matches. Slide to be stricter or looser, then check the dots on the drawing — you can click a dot to remove it or click to add one it missed.</p>
+   <label class="sl" style="grid-template-columns:120px 1fr 60px"><span>Match strictness</span><input type="range" id="acT" min="50" max="95" value="${Math.round(opt.thr*100)}"><b id="acV">${Math.round(opt.thr*100)}%</b></label>
+   <label class="row" style="font-size:14px"><input type="checkbox" id="acR" ${opt.rot?'checked':''} style="width:auto;min-height:auto"> Also find the symbol turned 90°, 180° and 270° (slower)</label>`,m=>{
+   const upd=()=>{const t=num($('#acT').value)/100;$('#acV').textContent=Math.round(t*100)+'%';show(t);$('#acN').textContent=TK.pts.length};upd();
+   $('#acT').addEventListener('input',upd);$('#acR').addEventListener('change',ev=>{opt.rot=ev.target.checked;opt.thr=num($('#acT').value)/100;m.close();go()})},
+   [{label:'Use these',primary:true,fn:()=>{TK.box=null;render();toast('Check the dots, then press Finish to save the count')}}])};
+ go()}
+/* revision compare */
+async function tkCompare(){const e=est();const others=(e.drawings||[]).filter(d=>d.name!==TK.file);
+ const run=async(src,name)=>{TK.busy='Comparing with '+name+'…';render();try{const pg=src.doc?Math.min(TK.page,src.doc.numPages):1;
+   const A=await tkRaster(TK,TK.page,1400),B=await tkRaster(src,pg,1400),W=A.W,H=Math.min(A.H,B.H);const cv=document.createElement('canvas');cv.width=W;cv.height=A.H;const ctx=cv.getContext('2d');const im=ctx.createImageData(W,A.H);let ch=0,ink=0;
+   for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x,a=A.g[i],b=B.g[y*B.W+Math.min(x,B.W-1)],o=i*4;if(a>.25||b>.25)ink++;if(a-b>.35){im.data[o]=10;im.data[o+1]=160;im.data[o+2]=70;im.data[o+3]=230;ch++}else if(b-a>.35){im.data[o]=220;im.data[o+1]=40;im.data[o+2]=20;im.data[o+3]=230;ch++}}
+   ctx.putImageData(im,0,0);TK.cmp={cv,name,page:TK.page,pct:ink?Math.max(0,Math.round(ch/ink*100)):0};TK.ck=''}catch{toast('Could not compare those drawings')}TK.busy='';render()};
+ const fromFile=async()=>{const f=await pickFile('.pdf,image/*');if(!f)return;const src={};if(/\.pdf$/i.test(f.name)||f.type==='application/pdf')src.doc=await pdfjsLib.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise;else{src.img=new Image();await new Promise((ok,no)=>{src.img.onload=ok;src.img.onerror=no;src.img.src=URL.createObjectURL(f)})}run(src,f.name)};
+ if(!others.length){fromFile();return}
+ openModal('Compare with an earlier revision',`<p class="mut" style="margin:0">The drawing you have open is treated as the new revision. Pick the older one — TALLYMARK overlays them and colours what changed.</p><div class="row">${others.map(d=>`<button class="btn" data-x="${esc(d.name)}">${esc(d.name)}</button>`).join('')}<button class="btn" data-x="__file">Another file…</button></div>`,m=>{
+  m.body.addEventListener('click',async ev=>{const x=ev.target.dataset.x;if(!x)return;m.close();if(x==='__file'){fromFile();return}const blob=(await IDB.get(dKey(e,x)))||(await drawCloudGet(e,x));if(!blob){toast('That drawing isn’t on this computer');return}const src={};
+   if(/\.pdf$/i.test(x)||blob.type==='application/pdf')src.doc=await pdfjsLib.getDocument({data:new Uint8Array(await blob.arrayBuffer())}).promise;else{src.img=new Image();await new Promise((ok,no)=>{src.img.onload=ok;src.img.onerror=no;src.img.src=URL.createObjectURL(blob)})}run(src,x)})})}
 
 /* ---------- TENDERS / SUB QUOTES ---------- */
 function tdStats(e,b,c){const U=(1+num(e.mk.oh)/100)*(1+num(e.mk.prof)/100);let rec=0,ar=0,hi=0,lo=0,miss=0,qd=0;
@@ -652,7 +744,7 @@ function vTD(e){const c=calc(e),qs=e.mode==='qs',U=(1+num(e.mk.oh)/100)*(1+num(e
    <label class="row"><span class="grow">Submitted tender sum</span><input data-k="bidsub" data-b="${s.b.id}" data-fk="bs${s.b.id}" inputmode="decimal" value="${tot?esc(tot):''}" placeholder="From form of tender" style="width:150px;text-align:right"></label>
    <div class="mut" style="font-size:13px">${s.hi} high · ${s.lo} low · ${s.miss} unpriced${s.ar?` · <span class="er">${s.ar} arithmetic error${s.ar>1?'s':''}</span>`:''}${s.qd?` · <span class="er">${s.qd} quantity change${s.qd>1?'s':''}</span>`:''}${s.b.unmatched?` · ${s.b.unmatched} rows not matched`:''}</div>
    <div class="row"><button class="btn sm" data-act="bidbank" data-b="${s.b.id}">Save to rate bank</button><button class="btn sm" data-act="bidreimport" data-b="${s.b.id}">Re-import</button><button class="btn sm dng" data-act="biddel" data-b="${s.b.id}">Remove</button></div></div>`}).join('')}</div>`
-  :`<div class="empty" style="margin-top:16px">No ${qs?'tenders':'quotes'} yet. Import a priced BQ — FORGE matches its rows to your items in order and by description.</div>`}</section>
+  :`<div class="empty" style="margin-top:16px">No ${qs?'tenders':'quotes'} yet. Import a priced BQ — TALLYMARK matches its rows to your items in order and by description.</div>`}</section>
  ${B.length?`<section class="band" style="padding-top:0"><div class="scroll" style="max-height:70vh"><table class="td"><thead><tr><th>Item</th><th>Description</th><th class="num">Qty</th><th>Unit</th><th class="num">Your rate +OH&P</th><th class="num">Market median</th>${B.map(b=>`<th class="num">${esc(b.name)}</th><th class="num">Var</th>`).join('')}</tr></thead><tbody>
   ${c.secs.filter(so=>!so.out).map(so=>`<tr><td></td><td class="d"><b>${esc(so.s.name)}</b></td><td colspan="${4+B.length*2}"></td></tr>`+so.rows.filter(r=>!r.hd).map(r=>{const er=r.r.T*U;return `<tr><td>${esc(r.it.ref)}</td><td class="d">${esc(r.it.desc)}</td><td class="num">${qf(rnd(r.q,3))}</td><td>${esc(r.it.unit)}</td><td class="num">${money(er)}</td><td class="num mut">${(m=>m?money(m.med):'—')(bankStats(r.it.desc,r.it.unit))}</td>
    ${B.map(b=>{const v=b.rates[r.it.id],has=v!=null&&v!=='';const vr=has&&er?(num(v)-er)/er*100:null;const bq=b.qtys&&b.qtys[r.it.id],ba=b.amounts&&b.amounts[r.it.id];const arE=has&&bq!=null&&ba!=null&&Math.abs(num(bq)*num(v)-num(ba))>Math.max(1,Math.abs(num(ba))*.001);
@@ -670,7 +762,7 @@ function matchRows(e,rows){const items=calc(e).items.map(x=>x.it);const used=new
 
 /* ---------- RATE CHECKER ---------- */
 function rateCheck(pre={}){const e=est(),U=e?upliftU(e):1.177,thr=e?num(e.thr):20;
- openModal('Check a contractor’s rate',`<p class="mut" style="margin:0">Type the item as it appears on the claim or tender, its unit and the rate charged. FORGE compares it with your build-up (plus overheads & profit) and with real past rates.</p>
+ openModal('RateCheck — check a contractor’s rate',`<p class="mut" style="margin:0">Type the item as it appears on the claim or tender, its unit and the rate charged. TALLYMARK compares it with your build-up (plus overheads & profit) and with real past rates.</p>
   <label class="f">Description<input id="rcD" value="${esc(pre.desc||'')}" placeholder="e.g. 150 mm blockwork with filled cores"></label>
   <div class="g2"><label class="f">Unit<input id="rcU" value="${esc(pre.unit||'')}" placeholder="m2"></label><label class="f">Rate charged (J$)<input id="rcR" inputmode="decimal" value="${esc(pre.rate??'')}"></label><label class="f">Quantity (optional)<input id="rcQ" inputmode="decimal" value="${esc(pre.qty??'')}"></label></div>
   <div id="rcOut"></div>`,m=>{
@@ -801,12 +893,12 @@ function reportHTML(e){const c=calc(e),qs=e.mode==='qs',m=e.mk;
   ${e.sections.some(s=>s.alt&&!s.alt.on)?`<h2 style="margin-top:22px">Alternatives (not included above)</h2><table><tbody>${e.sections.filter(s=>s.alt&&!s.alt.on).map(s=>{const dl=altDelta(e,s.id);return `<tr><td>${esc(s.name)}${s.alt.rep?' — instead of '+esc(altName(e,s)):' — extra option'}</td><td class="n">${dl>=0?'Add':'Omit'} J$${money(Math.abs(dl))}</td></tr>`}).join('')}</tbody></table>`:''}
   ${qs?`<div class="sig"><div>Prepared by (Quantity Surveyor)<br><br>______________________________</div><div>Checked by (Project Manager)<br><br>______________________________</div><div>Date<br><br>______________________________</div></div>`
   :`<div class="sig"><div>Signature of tenderer<br><br>______________________________</div><div>Name & position<br><br>______________________________</div><div>Company stamp & date<br><br>______________________________</div></div><div class="sig"><div>Witness<br><br>______________________________</div><div>Address<br><br>______________________________</div><div></div></div>`}</section>`;
- const cover=`<section class="cover"><div class="k">${qs?'Pre-tender estimate':'Priced bill of quantities'}</div><h1>${esc(e.name)}</h1><p>${esc(e.client||'')}</p><p>${esc(e.loc||'')}</p><p>${esc(dstr(Date.parse(e.date)||Date.now()))}</p>${num(e.dur)?`<p>Contract period: ${qf(e.dur)} weeks</p>`:''}<div class="big">J$${money(c.total)}</div><p class="words">${esc(numWords(c.total))}</p><p class="f">Prepared with FORGE Estimating</p></section>`;
+ const cover=`<section class="cover"><div class="k">${qs?'Pre-tender estimate':'Priced bill of quantities'}</div><h1>${esc(e.name)}</h1><p>${esc(e.client||'')}</p><p>${esc(e.loc||'')}</p><p>${esc(dstr(Date.parse(e.date)||Date.now()))}</p>${num(e.dur)?`<p>Contract period: ${qf(e.dur)} weeks</p>`:''}<div class="big">J$${money(c.total)}</div><p class="words">${esc(numWords(c.total))}</p><p class="f">Prepared with TALLYMARK</p></section>`;
  return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(e.name)} — ${qs?'Estimate':'Tender'}</title><style>
   @page{size:letter;margin:14mm 12mm}body{font:11.5px/1.4 Arial,Helvetica,sans-serif;color:#111;margin:0 auto;max-width:900px;padding:16px}
-  .cover{min-height:90vh;display:flex;flex-direction:column;justify-content:center;border-left:10px solid #ff4a1c;padding-left:28px}.cover h1{font-size:34px;margin:6px 0 10px}.cover .k{text-transform:uppercase;letter-spacing:.08em;color:#c4300a;font-weight:700}.cover .big{font-size:30px;font-weight:800;margin:26px 0 4px}.cover .f{margin-top:40px;color:#777}
+  .cover{min-height:90vh;display:flex;flex-direction:column;justify-content:center;border-left:10px solid #0b8a5a;padding-left:28px}.cover h1{font-size:34px;margin:6px 0 10px}.cover .k{text-transform:uppercase;letter-spacing:.08em;color:#086b45;font-weight:700}.cover .big{font-size:30px;font-weight:800;margin:26px 0 4px}.cover .f{margin-top:40px;color:#777}
   .bill{break-before:page;padding-top:4px}.hdr{display:flex;justify-content:space-between;border-bottom:1px solid #999;padding-bottom:4px;margin-bottom:10px;font-size:10.5px;color:#444}
-  h2{font-size:15px;margin:0 0 8px;text-transform:uppercase}table{width:100%;border-collapse:collapse}th{text-align:left;font-size:10.5px;border-top:1.5px solid #111;border-bottom:1.5px solid #111;padding:4px 5px}
+  h2{font-size:15px;margin:0 0 8px;text-transform:uppercase;color:#086b45}table{width:100%;border-collapse:collapse}th{text-align:left;font-size:10.5px;border-top:1.5px solid #111;border-bottom:1.5px solid #111;padding:4px 5px}
   td{padding:3px 5px;border-bottom:1px solid #e3e3e3;vertical-align:top}.n{text-align:right;white-space:nowrap}thead{display:table-header-group}tfoot td{border-top:1.5px solid #111;border-bottom:0}tr{break-inside:avoid}
   .st td{font-weight:700;border-top:1px solid #111}.tot td{font-weight:800;font-size:13px;border-top:2px solid #111;border-bottom:2px solid #111}.words{margin:12px 0}
   .sig{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:34px}@media screen{.bill{margin-top:40px}}</style></head><body>${cover}${bills}${summary}</body></html>`}
@@ -827,7 +919,7 @@ function acctModal(){const c=sbCfg();
    else{await SB.auth.signOut().catch(()=>{});SBUSER=null;UID=null;
     if(x==='wipe'){Object.keys(ESTS).forEach(id=>LS.del('e.'+id));ESTS={};LS.del('lib');LS.del('bank');LS.set('seeded',1);LIB=seedLib();BANK=[];BANKU=0;idx();writeIndex();CUR=null;VIEW='home'}
     m.close();setSync('Not signed in — saved on this device');render();toast(x==='wipe'?'Signed out and cleared this computer':'Signed out')}})});
- openModal('Sign in to FORGE',`<p class="mut">Sign in to save your estimates to the cloud and open them on any computer.</p>
+ openModal('Sign in to TALLYMARK',`<p class="mut">Sign in to save your estimates to the cloud and open them on any computer.</p>
   <label class="f">Email<input id="sbEmail" type="email" autocomplete="username"></label><label class="f">Password<input id="sbPass" type="password" autocomplete="current-password"></label>
   <div id="sbMsg" class="mut" style="font-size:14px"></div><button class="btn sm" data-x="cfg" style="justify-self:start">Cloud settings</button>`,m=>{
   m.body.addEventListener('click',ev=>{if(ev.target.dataset.x==='cfg'){m.close();cloudSettings()}});
@@ -859,9 +951,9 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-act]');i
  case'open':CUR=d.id;VIEW='ws';FILTER='';TK.pts=[];render();window.scrollTo(0,0);break;
  case'dupest':{const o=ESTS[d.id],n=clone(o);n.id=uid();n.name=o.name+' (copy)';n.sample=false;n.created=Date.now();n.revs=[];ESTS[n.id]=n;saveEst(n);render();toast('Duplicated');break}
  case'delest':confirmBox(`Delete “${ESTS[d.id].name}”? This removes it from every device.`,'Delete estimate',()=>{delete ESTS[d.id];LS.del('e.'+d.id);LIB.del=[...(LIB.del||[]),d.id].slice(-500);saveLib();writeIndex();cloud('e_'+d.id,null);if(CUR===d.id)CUR=null;render()});break;
- case'backup':dl('FORGE backup '+today()+'.json',JSON.stringify({forge:1,lib:LIB,bank:BANK,estimates:Object.values(ESTS)}));break;
+ case'backup':dl('TALLYMARK backup '+today()+'.json',JSON.stringify({forge:1,lib:LIB,bank:BANK,estimates:Object.values(ESTS)}));break;
  case'importjson':pickFile('.json').then(async f=>{if(!f)return;try{const o=JSON.parse(await f.text());if(!o.forge)throw 0;let n=0;(o.estimates||[]).forEach(x=>{if(x&&x.id&&x.sections){ESTS[x.id]=x;saveEst(x);n++}});
-  if(o.lib&&o.lib.resources){LIB=o.lib;idx();saveLib()}if(Array.isArray(o.bank)){const have=new Set(BANK.map(b=>b.id));BANK.push(...o.bank.filter(b=>b&&b.id&&!have.has(b.id)));bankSave()}const bn=Array.isArray(o.bank)?o.bank.length:0;toast([n?`Restored ${n} estimate${n===1?'':'s'}`:'',o.lib?'your cost library':'',bn?`${bn} rates added to the Rate Bank`:''].filter(Boolean).join(', ')||'Nothing to restore in that file');render()}catch{toast('That is not a FORGE backup file')}});break;
+  if(o.lib&&o.lib.resources){LIB=o.lib;idx();saveLib()}if(Array.isArray(o.bank)){const have=new Set(BANK.map(b=>b.id));BANK.push(...o.bank.filter(b=>b&&b.id&&!have.has(b.id)));bankSave()}const bn=Array.isArray(o.bank)?o.bank.length:0;toast([n?`Restored ${n} estimate${n===1?'':'s'}`:'',o.lib?'your cost library':'',bn?`${bn} rates added to the Rate Bank`:''].filter(Boolean).join(', ')||'Nothing to restore in that file');render()}catch{toast('That is not a TALLYMARK backup file')}});break;
  case'undo':undo();break;
  case'addsec':mut(e=>e.sections.push({id:uid(),name:'New section',items:[newItem({ref:'A'})]}));break;
  case'sectog':mut(()=>{const s=sec();s.col=!s.col});break;
@@ -880,15 +972,20 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-act]');i
  case'revdel':mut(e=>e.revs.splice(+d.n,1));break;
  case'freeze':confirmBox('Freeze pricing? Every item’s current rate (including what-if adjustments) is locked in as a manual rate, so later library changes won’t move this estimate. You can undo straight after.','Freeze rates',()=>mut(e=>{e.sections.forEach(s=>s.items.forEach(it=>{if(it.hd)return;const r=itemRate(it,e);const code=it.asm&&AM[it.asm]?AM[it.asm].code:'';it.rate=rnd(r.T,2);it.split=r.T?{L:rnd(r.L/r.T*100,2),M:rnd(r.M/r.T*100,2),P:rnd(r.P/r.T*100,2),S:rnd(r.S/r.T*100,2)}:{L:0,M:0,P:0,S:100};if(code)it.note=(it.note?it.note+' · ':'')+'Frozen from '+code;it.asm=null}));e.adj={L:0,M:0,P:0,S:0}}));break;
  case'adjreset':mut(e=>e.adj={L:0,M:0,P:0,S:0});break;
- case'tkopen':tkOpen();break;
+ case'tkopen':tkAdd();break;
+ case'tkdraw':tkOpenDrawing(d.n);break;
+ case'tkreattach':tkAdd(d.n);break;
+ case'tkdrawdel':confirmBox(`Remove the drawing “${d.n}” from this estimate? Measurements taken on it are kept.`,'Remove drawing',()=>{IDB.del(dKey(e,d.n));drawCloudDel(e,d.n);if(TK.file===d.n){TK.doc=null;TK.img=null;TK.file='';TK.cmp=null}mut(e=>{e.drawings=(e.drawings||[]).filter(x=>x.name!==d.n);if(e.drawLast===d.n)e.drawLast=''})});break;
+ case'tkcmp':tkCompare();break;
+ case'tkcmpoff':TK.cmp=null;render();break;
  case'tkpage':TK.page=Math.min(TK.pages,Math.max(1,TK.page+ +d.d));TK.pts=[];TK.zoom=0;render();break;
  case'tkzoom':{const w=$('#tkWrap'),cx=w?(w.scrollLeft+w.clientWidth/2)/(TK.zoom||1):0,cy=w?(w.scrollTop+w.clientHeight/2)/(TK.zoom||1):0;TK.zoom=Math.max(.05,Math.min(8,(TK.zoom||1)*+d.d));render();setTimeout(()=>{const w2=$('#tkWrap');if(w2){w2.scrollLeft=cx*TK.zoom-w2.clientWidth/2;w2.scrollTop=cy*TK.zoom-w2.clientHeight/2}},60);break}
  case'tkfit':TK.zoom=0;render();break;
- case'tool':TK.tool=d.v;TK.pts=[];render();break;
+ case'tool':TK.tool=d.v;TK.pts=[];TK.box=null;render();break;
  case'tkfinish':tkFinish();break;
  case'tkcancel':TK.pts=[];tkOverlay();break;
  case'tkgo':{const m=e.takeoffs.find(x=>x.id===d.m);if(m){TK.page=m.page;render();setTimeout(()=>{const w=$('#tkWrap'),c=cent(m.pts);if(w){w.scrollLeft=c[0]*TK.zoom-w.clientWidth/2;w.scrollTop=c[1]*TK.zoom-w.clientHeight/2}},120)}break}
- case'tkedit':{const m=e.takeoffs.find(x=>x.id===d.m);askBox('Edit measurement',[{k:'name',label:'Name',v:m.name},{k:'mult',label:'Multiply by',type:'number',v:m.mult},{k:'ded',label:'Deduction',type:'check',v:m.ded}],v=>mut(e=>{const x=e.takeoffs.find(y=>y.id===d.m);x.name=v.name||x.name;x.mult=num(v.mult)||1;x.ded=!!v.ded}));break}
+ case'tkedit':{const m=e.takeoffs.find(x=>x.id===d.m);if(m.kind==='wall'){wallBox(m,w=>mut(e=>{const x=e.takeoffs.find(y=>y.id===d.m);x.name=w.name;x.h=w.h;x.op=w.op}));break}askBox('Edit measurement',[{k:'name',label:'Name',v:m.name},{k:'mult',label:'Multiply by',type:'number',v:m.mult},{k:'ded',label:'Deduction',type:'check',v:m.ded}],v=>mut(e=>{const x=e.takeoffs.find(y=>y.id===d.m);x.name=v.name||x.name;x.mult=num(v.mult)||1;x.ded=!!v.ded}));break}
  case'tkdel':mut(e=>{e.takeoffs=e.takeoffs.filter(m=>m.id!==d.m);e.sections.forEach(s=>s.items.forEach(it=>{if(it.tk){it.tk=it.tk.filter(x=>x!==d.m)}}))});break;
  case'bidadd':askBox(e.mode==='qs'?'Add tenderer':'Add quote',[{k:'name',label:'Company name',v:''}],v=>{if(!v.name.trim())return false;mut(e=>e.tenders.push({id:uid(),name:v.name.trim(),rates:{},qtys:{},amounts:{},submitted:0}))});break;
  case'bidimport':case'bidreimport':importSheet(e.mode==='qs'?'Import priced tender':'Import quote',(rows,fn)=>{const r=matchRows(e,rows);if(!r.n){toast('No rows matched your bill. Check the description column.');return false}
@@ -942,23 +1039,25 @@ let FT;main.addEventListener('input',ev=>{const n=ev.target,d=n.dataset,e=est();
  if(d.k==='filter'){FILTER=n.value;clearTimeout(FT);FT=setTimeout(render,180)}
  else if(d.k==='adj'&&e){e.adj[d.f]=num(n.value);const l=$('#adj'+d.f);if(l)l.textContent=(e.adj[d.f]>0?'+':'')+e.adj[d.f]+'%';$('#sumOut').innerHTML=sumOut(e);clearTimeout(TM.adj);TM.adj=setTimeout(()=>saveEst(e),600)}});
 main.addEventListener('click',ev=>{const svg=ev.target.closest('#tkSvg');if(!svg||TK.tool==='sel')return;const p=tkPt(ev);
+ if(TK.tool==='auto'){if(TK.busy)return;TK.box=TK.box&&TK.box.length===1?[TK.box[0],p]:[p];if(TK.box.length===2)autoRun(TK.box);tkOverlay();return}
+ if(TK.tool==='count'){const z=TK.zoom||1,hit=TK.pts.findIndex(q=>Math.hypot(q[0]-p[0],q[1]-p[1])<9/z);if(hit>=0){TK.pts.splice(hit,1);tkOverlay();return}}
  const L=TK.pts[TK.pts.length-1];if(L&&Math.hypot(p[0]-L[0],p[1]-L[1])<.5/(TK.zoom||1))return;TK.pts.push(p);if(TK.tool==='cal'&&TK.pts.length===2){tkFinish();return}tkOverlay()});
-main.addEventListener('dblclick',ev=>{if(ev.target.closest('#tkSvg')&&(TK.tool==='len'||TK.tool==='area')){ev.preventDefault();tkFinish()}});
-let MR=0;main.addEventListener('mousemove',ev=>{if(!TK.pts.length||!ev.target.closest('#tkSvg'))return;TK.mouse=tkPt(ev);if(!MR)MR=requestAnimationFrame(()=>{MR=0;tkOverlay()})});
+main.addEventListener('dblclick',ev=>{if(ev.target.closest('#tkSvg')&&(TK.tool==='len'||TK.tool==='area'||TK.tool==='wall')){ev.preventDefault();tkFinish()}});
+let MR=0;main.addEventListener('mousemove',ev=>{if(!(TK.pts.length||(TK.box&&TK.box.length===1))||!ev.target.closest('#tkSvg'))return;TK.mouse=tkPt(ev);if(!MR)MR=requestAnimationFrame(()=>{MR=0;tkOverlay()})});
 let PAN=null;main.addEventListener('pointerdown',ev=>{const w=ev.target.closest('#tkWrap');if(!w||TK.tool!=='sel'||ev.pointerType==='touch')return;PAN={x:ev.clientX,y:ev.clientY,l:w.scrollLeft,t:w.scrollTop,w}});
 window.addEventListener('pointermove',ev=>{if(PAN){PAN.w.scrollLeft=PAN.l-(ev.clientX-PAN.x);PAN.w.scrollTop=PAN.t-(ev.clientY-PAN.y)}});window.addEventListener('pointerup',()=>PAN=null);
 document.addEventListener('keydown',ev=>{if(!$('#modal').hidden)return;const inField=/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
  if((ev.ctrlKey||ev.metaKey)&&ev.key.toLowerCase()==='z'&&!inField&&est()){ev.preventDefault();undo()}
- if(VIEW==='tk'&&!inField){if(ev.key==='Enter'&&TK.pts.length){ev.preventDefault();tkFinish()}if(ev.key==='Escape'&&TK.pts.length){TK.pts=[];tkOverlay()}}});
+ if(VIEW==='tk'&&!inField){if(ev.key==='Enter'&&TK.pts.length){ev.preventDefault();tkFinish()}if(ev.key==='Escape'&&(TK.pts.length||TK.box)){TK.pts=[];TK.box=null;tkOverlay()}}});
 let RW;window.addEventListener('resize',()=>{clearTimeout(RW);RW=setTimeout(()=>{if(VIEW==='tk'&&TK.zoom===0)render()},200)});
 
 /* ---------- self-update (hosted copy checks for a newer version) ---------- */
-const APPVER='20261206185143';let UPD=null;
+const APPVER='20261206192159';let UPD=null;
 async function checkUpdate(){if(!STANDALONE||!/^https?:$/.test(location.protocol)||UPD)return;
  try{const r=await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(new RegExp('const APP'+'VER=.([0-9]+).'));
   if(m&&m[1]!==APPVER&&m[1]!=='dev'){UPD=m[1];if(document.hidden){location.replace(location.pathname+'?v='+UPD);return}
    const bar=document.createElement('div');bar.id='updbar';bar.style.cssText='position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:70;background:var(--ink);color:var(--bg);padding:10px 12px 10px 16px;border-radius:12px;display:flex;gap:12px;align-items:center;font-weight:600;box-shadow:0 8px 30px #0004;max-width:94vw';
-   bar.innerHTML='<span>A new version of FORGE is ready.</span><button class="btn pri sm" id="updgo">Update now</button>';document.body.appendChild(bar);
+   bar.innerHTML='<span>A new version of TALLYMARK is ready.</span><button class="btn pri sm" id="updgo">Update now</button>';document.body.appendChild(bar);
    $('#updgo').onclick=()=>location.replace(location.pathname+'?v='+UPD)}}catch{}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&UPD)location.replace(location.pathname+'?v='+UPD);else if(!document.hidden)checkUpdate()});
 setInterval(checkUpdate,5*60*1000);setTimeout(checkUpdate,3000);
