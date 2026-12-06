@@ -67,12 +67,12 @@ label.f{display:grid;gap:4px;font-size:13px;color:var(--mut);font-weight:600}
 .sech input.sn{font:800 22px "Sofia Sans Condensed",sans-serif;border-color:transparent;background:transparent;width:auto;flex:1;min-width:180px;padding:4px 6px}
 .sech input.sn:hover,.sech input.sn:focus{border-color:var(--line)}
 .sech .samt{font:800 22px "Sofia Sans Condensed",sans-serif;white-space:nowrap}
-table.bq{width:100%;border-collapse:collapse;min-width:860px}
+table.bq{width:100%;border-collapse:collapse;min-width:980px}
 .bq th{font-size:12px;font-weight:700;color:var(--mut);text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
 .bq td{padding:2px 4px;border-bottom:1px solid var(--line);vertical-align:middle}
 .bq td input{border-color:transparent;background:transparent;min-height:36px;padding:6px}
 .bq td input:hover{border-color:var(--line)}.bq td input:focus{border-color:var(--acc);background:var(--bg)}
-.bq .c-ref{width:64px}.bq .c-q{width:120px}.bq .c-u{width:70px}.bq .c-r{width:160px}.bq .c-a{width:150px}.bq .c-m{width:84px}.bq .c-x{width:116px}
+.bq .c-ref{width:64px}.bq .c-q{width:120px}.bq .c-u{width:70px}.bq .c-r{width:160px}.bq .c-a{width:150px}.bq .c-m{width:84px}.bq .c-k{width:120px}.bq .c-x{width:116px}
 .bq input.n{text-align:right}
 .bq tr.hd td{font-style:italic;color:var(--mut)}
 .bq tr:hover td{background:var(--pan)}
@@ -247,6 +247,18 @@ function seedEst(){
 const LS={get(k){try{return JSON.parse(localStorage.getItem('forge.'+k))}catch{return null}},set(k,v){try{localStorage.setItem('forge.'+k,JSON.stringify(v))}catch{}},del(k){try{localStorage.removeItem('forge.'+k)}catch{}}};
 let LIB=null,ESTS={},RM={},AM={},VIEW='home',CUR=null,LIBTAB='res',ASEL=null,DB=null,UID=null,DL=null,AI=null,FILTER='';
 const UNDO={},TM={},Q={};
+/* rate bank: real rates from past BQs, tenders and claims */
+let BANK=[],BANKU=0,BANKCH=0;const BT=new Map(),BMC=new Map();
+function bankSave(){BANKU=Date.now();BMC.clear();LS.set('bank',{u:BANKU,e:BANK});clearTimeout(TM.bank);TM.bank=setTimeout(bankCloud,1500)}
+function bankCloud(){if(!DB||!UID)return;const N=600,n=Math.ceil(BANK.length/N);for(let i=0;i<n;i++)cloud('bank_'+i,{j:JSON.stringify(BANK.slice(i*N,(i+1)*N)),u:BANKU,i,of:n});for(let i=n;i<BANKCH;i++)cloud('bank_'+i,null);BANKCH=n}
+const upliftU=e=>(1+num(e.mk.oh)/100)*(1+num(e.mk.prof)/100);
+function bankStats(desc,unit){const key=desc+'|'+unit;if(BMC.has(key))return BMC.get(key);const u=normU(unit),A=toks(desc);let out=null;
+ if(A.size&&BANK.length){const esc=num(LIB.esc??5)/100,now=Date.now(),hits=[];
+  for(const b of BANK){if(u&&normU(b.unit)!==u)continue;let B=BT.get(b.id);if(!B){B=toks(b.desc);BT.set(b.id,B)}if(!B.size)continue;
+   let n=0;A.forEach(w=>{if(B.has(w))n++});const s=n/Math.sqrt(A.size*B.size);if(s<.55)continue;
+   const t=b.date?Date.parse(b.date):NaN,yrs=isFinite(t)?Math.max(0,(now-t)/3.156e10):0;hits.push({b,s,r:num(b.rate)*Math.pow(1+esc,yrs)})}
+  if(hits.length){const rs=hits.map(h=>h.r).sort((a,b)=>a-b),L=rs.length;out={n:L,min:rs[0],max:rs[L-1],med:L%2?rs[(L-1)/2]:(rs[L/2-1]+rs[L/2])/2,hits:hits.sort((a,b)=>b.s-a.s||b.r-a.r).slice(0,40)}}}
+ BMC.set(key,out);return out}
 function idx(){RM={};AM={};LIB.resources.forEach(r=>RM[r.id]=r);LIB.assemblies.forEach(a=>AM[a.id]=a)}
 const est=()=>ESTS[CUR]||null;
 const writeIndex=()=>LS.set('index',Object.keys(ESTS));
@@ -265,7 +277,7 @@ function saveEst(e){e.upd=Date.now();LS.set('e.'+e.id,e);writeIndex();clearTimeo
 function saveLib(){LIB.u=Date.now();LS.set('lib',LIB);clearTimeout(TM.lib);TM.lib=setTimeout(()=>cloud('lib',{j:JSON.stringify(LIB),u:LIB.u}),1200)}
 function snap(e){const s=UNDO[e.id]||(UNDO[e.id]=[]);s.push(JSON.stringify(e));if(s.length>50)s.shift()}
 function mut(fn,e=est()){if(!e)return;snap(e);fn(e);saveEst(e);render()}
-function libMut(fn){fn();idx();saveLib();render()}
+function libMut(fn){fn();idx();BMC.clear();saveLib();render()}
 function undo(){const e=est();const s=e&&UNDO[e.id];if(!s||!s.length){toast('Nothing to undo');return}ESTS[e.id]=JSON.parse(s.pop());saveEst(ESTS[e.id]);render();toast('Undone')}
 
 /* ---------- calculation engine ---------- */
@@ -335,17 +347,37 @@ function vWS(e){const c=calc(e);const f=FILTER.toLowerCase();
   return `<section class="sec"><div class="sech"><button class="btn ic" data-act="sectog" data-s="${s.id}" aria-label="${s.col?'Expand':'Collapse'} section">${s.col?'▸':'▾'}</button>
    <input class="sn" data-k="sec" data-s="${s.id}" data-fk="sn${s.id}" value="${esc(s.name)}" aria-label="Section name"><span class="samt">${J(so.amt)}</span>
    <button class="btn sm" data-act="additem" data-s="${s.id}">Add item</button><button class="btn ic" data-act="secmv" data-d="-1" data-s="${s.id}" aria-label="Move up" ${si?'':'disabled'}>↑</button><button class="btn ic" data-act="secmv" data-d="1" data-s="${s.id}" aria-label="Move down" ${si<c.secs.length-1?'':'disabled'}>↓</button><button class="btn ic dng" data-act="secdel" data-s="${s.id}" aria-label="Delete section">×</button></div>
-   ${s.col?'':`<div class="sect scroll"><table class="bq"><thead><tr><th class="c-ref">Item</th><th>Description</th><th class="c-q num">Quantity</th><th class="c-u">Unit</th><th class="c-r num">Rate</th><th class="c-a num">Amount</th><th class="c-m">Mix</th><th class="c-x"></th></tr></thead><tbody>
+   ${s.col?'':`<div class="sect scroll"><table class="bq"><thead><tr><th class="c-ref">Item</th><th>Description</th><th class="c-q num">Quantity</th><th class="c-u">Unit</th><th class="c-r num">Rate</th><th class="c-a num">Amount</th><th class="c-k num" title="Median of real past rates for similar items, escalated to today">Market</th><th class="c-m">Mix</th><th class="c-x"></th></tr></thead><tbody>
    ${rows.map(r=>{const it=r.it,k=`data-s="${s.id}" data-i="${it.id}"`;
-    if(r.hd)return `<tr class="hd"><td><input data-k="it" ${k} data-f="ref" data-fk="r${it.id}" value="${esc(it.ref)}"></td><td colspan="6"><input data-k="it" ${k} data-f="desc" data-fk="d${it.id}" value="${esc(it.desc)}"></td><td class="num"><button class="btn ic dng" data-act="itemdel" ${k} aria-label="Delete">×</button></td></tr>`;
+    if(r.hd)return `<tr class="hd"><td><input data-k="it" ${k} data-f="ref" data-fk="r${it.id}" value="${esc(it.ref)}"></td><td colspan="7"><input data-k="it" ${k} data-f="desc" data-fk="d${it.id}" value="${esc(it.desc)}"></td><td class="num"><button class="btn ic dng" data-act="itemdel" ${k} aria-label="Delete">×</button></td></tr>`;
     const qcell=it.src==='qty'?`<input class="n" data-k="it" ${k} data-f="qty" data-fk="q${it.id}" inputmode="decimal" value="${esc(it.qty)}">`:`<button class="qb" data-act="itemedit" ${k} title="${it.src==='dims'?'From dimension sheet':'From drawing takeoff'}"><span class="chip">${it.src==='dims'?'Dims':'Takeoff'}</span>${qf(rnd(r.q,3))}</button>`;
     const rcell=it.asm&&AM[it.asm]?`<button class="rb" data-act="itemedit" ${k} title="${esc(AM[it.asm].name)}"><span class="chip">${esc(AM[it.asm].code)}</span>${money(r.r.T)}</button>`:it.asm?`<button class="rb unp" data-act="itemedit" ${k}>Missing build-up</button>`:`<input class="n ${r.r.T?'':'unp'}" data-k="it" ${k} data-f="rate" data-fk="t${it.id}" inputmode="decimal" placeholder="Unpriced" value="${it.rate?esc(it.rate):''}">`;
-    return `<tr><td><input data-k="it" ${k} data-f="ref" data-fk="r${it.id}" value="${esc(it.ref)}" aria-label="Item"></td><td><input data-k="it" ${k} data-f="desc" data-fk="d${it.id}" value="${esc(it.desc)}" aria-label="Description"></td><td>${qcell}</td><td><input data-k="it" ${k} data-f="unit" data-fk="u${it.id}" value="${esc(it.unit)}" aria-label="Unit"></td><td>${rcell}</td><td class="num">${money(r.amt)}</td><td>${mixBar(r.r,'tiny')}</td>
+    return `<tr><td><input data-k="it" ${k} data-f="ref" data-fk="r${it.id}" value="${esc(it.ref)}" aria-label="Item"></td><td><input data-k="it" ${k} data-f="desc" data-fk="d${it.id}" value="${esc(it.desc)}" aria-label="Description"></td><td>${qcell}</td><td><input data-k="it" ${k} data-f="unit" data-fk="u${it.id}" value="${esc(it.unit)}" aria-label="Unit"></td><td>${rcell}</td><td class="num">${money(r.amt)}</td><td>${mktCell(e,it,r,k)}</td><td>${mixBar(r.r,'tiny')}</td>
      <td class="num"><button class="btn sm" data-act="itemedit" ${k}>Edit</button> <button class="btn ic" data-act="itemmv" data-d="-1" ${k} aria-label="Move up">↑</button> <button class="btn ic dng" data-act="itemdel" ${k} aria-label="Delete">×</button></td></tr>`}).join('')}
-   ${rows.length?'':`<tr><td colspan="8" class="mut" style="padding:14px">${f?'No items match the filter.':'No items yet — add one, import a BQ or let AI draft it.'}</td></tr>`}</tbody></table></div>`}</section>`}).join('')}
+   ${rows.length?'':`<tr><td colspan="9" class="mut" style="padding:14px">${f?'No items match the filter.':'No items yet — add one, import a BQ or let AI draft it.'}</td></tr>`}</tbody></table></div>`}</section>`}).join('')}
  ${e.sections.length?'':`<section class="band"><div class="empty">This estimate is empty. <b>Add section</b>, <b>Import BQ</b> from Excel/CSV${AI?', or use <b>AI assist</b> to draft items from a scope of works':''}.</div></section>`}
  <div class="wsfoot"><span>${c.items.length} items</span>${c.unpriced?`<span class="unp">${c.unpriced} unpriced</span>`:''}<span>Labour ${J(c.L)}</span><span>Materials ${J(c.M)}</span><span>Plant ${J(c.P)}</span><span>Subcontract ${J(c.S)}</span><span>Net total ${J(c.direct)}</span></div>`}
 
+function mktCell(e,it,r,k){const m=bankStats(it.desc,it.unit);if(!m)return `<span class="mut" style="font-size:12px;display:block;text-align:right">—</span>`;
+ const ours=r.r.T*upliftU(e),dev=ours?(ours/m.med-1)*100:null,bad=dev!=null&&Math.abs(dev)>num(e.thr);
+ return `<button class="rb" data-act="bankview" ${k} title="${esc(`${m.n} past rate${m.n>1?'s':''}: ${money(m.min,0)} – ${money(m.max,0)}${dev!=null?`. Your rate incl. OH&P is ${dev>0?'+':''}${dev.toFixed(0)}% vs median`:''}`)}"><span class="${bad?'unp':''}">${money(m.med,0)}</span><span class="chip">${m.n}</span></button>`}
+function bankView(sid,iid){const e=est(),s=e.sections.find(x=>x.id===sid),it=s&&s.items.find(x=>x.id===iid);if(!it)return;const m=bankStats(it.desc,it.unit);if(!m)return;
+ const U=upliftU(e),r=itemRate(it,e),ours=r.T*U;
+ const use=v=>{mut(()=>{const cur=itemRate(it,e);it.split=cur.T?{L:rnd(cur.L/cur.T*100,2),M:rnd(cur.M/cur.T*100,2),P:rnd(cur.P/cur.T*100,2),S:rnd(cur.S/cur.T*100,2)}:{L:0,M:0,P:0,S:100};
+  if(it.asm&&AM[it.asm])it.note=(it.note?it.note+' · ':'')+'Was '+AM[it.asm].code;it.asm=null;it.rate=rnd(v/U,2)});toast('Rate set from the rate bank')};
+ openModal('Market rates',`<p><b>${esc(it.desc)}</b> <span class="mut">per ${esc(it.unit||'unit')}</span></p>
+  <div class="kpis" style="margin-top:0"><div class="kpi"><b>${money(m.min,0)}</b><span>Lowest</span></div><div class="kpi"><b>${money(m.med,0)}</b><span>Median of ${m.n}</span></div><div class="kpi"><b>${money(m.max,0)}</b><span>Highest</span></div><div class="kpi"><b>${ours?money(ours,0):'—'}</b><span>Yours incl. OH&P</span></div></div>
+  <p class="mut" style="font-size:13px;margin:0">Past rates are escalated by ${num(LIB.esc??5)}% a year to today. Market rates already include the contractor's overheads and profit, so FORGE removes those (÷${U.toFixed(3)}) when you use one, and the markups put them back.</p>
+  <div class="scroll"><table class="mt"><thead><tr><th>Description</th><th>Project</th><th>Contractor</th><th>Date</th><th class="num">Rate</th><th class="num">Today</th></tr></thead><tbody>
+  ${m.hits.map(h=>`<tr><td>${esc(h.b.desc.slice(0,90))}</td><td>${esc(h.b.project)}${h.b.loc?`<div class="mut" style="font-size:12px">${esc(h.b.loc)}</div>`:''}</td><td>${esc(h.b.contractor||'')}</td><td style="white-space:nowrap">${esc(h.b.date||'')}</td><td class="num">${money(h.b.rate)}</td><td class="num"><b>${money(h.r)}</b></td></tr>`).join('')}</tbody></table></div>`,null,
+  [{label:'Use median',primary:true,fn:()=>use(m.med)},{label:'Use lowest',fn:()=>use(m.min)}],true)}
+function bankAddRows(rows,meta){let ctx='',n=0;const add=[];
+ for(const r of rows){let rate=r.rate;if(rate==null&&r.amount!=null&&r.qty)rate=r.amount/r.qty;const d=String(r.desc||'').trim();
+  if(rate==null||!(rate>0)){if(d&&r.qty==null&&!/carried|brought|summary|total|collection/i.test(d))ctx=d.length>60?d.slice(0,120):'';continue}if(!d)continue;
+  const full=(d.length<45&&ctx?ctx+' — ':'')+d;add.push({id:uid(),desc:full.slice(0,240),unit:r.unit||'',rate:rnd(rate,2),date:meta.date||'',project:meta.project||'',contractor:meta.contractor||'',loc:meta.loc||'',src:meta.src||'bq'});n++}
+ BANK.push(...add);bankSave();return n}
+const bankMeta=(t,v,fn)=>askBox(t,[{k:'project',label:'Project',v:v.project||''},{k:'contractor',label:'Contractor',v:v.contractor||''},{k:'date',label:'Date the rates were priced',type:'date',v:v.date||today()},{k:'loc',label:'Parish / location',v:v.loc||''},
+ {k:'src',label:'Source',type:'select',v:v.src||'tender',opts:[['tender','Tender / priced BQ'],['claim','Contractor claim'],['variation','Variation'],['quote','Supplier / sub quote']]}],x=>{if(!x.project.trim()){toast('Name the project');return false}return fn(x)},'Add to rate bank');
 function editItem(sid,iid){const e=est(),s=e.sections.find(x=>x.id===sid),orig=s&&s.items.find(x=>x.id===iid);if(!orig)return;
  const t=clone(orig);t.dims=t.dims||[];t.tk=t.tk||[];t.split=t.split||{L:0,M:0,P:0,S:100};let pm=t.asm?'asm':'man';
  const asmOpts=()=>{const g={};LIB.assemblies.forEach(a=>(g[a.trade||'Other']=g[a.trade||'Other']||[]).push(a));return `<option value="">Choose a build-up…</option>`+Object.keys(g).sort().map(k=>`<optgroup label="${esc(k)}">${g[k].map(a=>`<option value="${a.id}" ${a.id===t.asm?'selected':''}>${esc(a.code)} — ${esc(a.name)} (/${esc(a.unit)})</option>`).join('')}</optgroup>`).join('')};
@@ -522,14 +554,14 @@ function vTD(e){const c=calc(e),qs=e.mode==='qs',U=(1+num(e.mk.oh)/100)*(1+num(e
    <div class="row"><span class="grow">Re-measured on your quantities</span><b>${J(s.rec)}</b></div><div class="row"><span class="grow">vs your rates incl. OH&P</span><b class="${s.rec>benchmark?'unp':''}">${benchmark?((s.rec/benchmark-1)*100).toFixed(1):0}%</b></div>
    <label class="row"><span class="grow">Submitted tender sum</span><input data-k="bidsub" data-b="${s.b.id}" data-fk="bs${s.b.id}" inputmode="decimal" value="${tot?esc(tot):''}" placeholder="From form of tender" style="width:150px;text-align:right"></label>
    <div class="mut" style="font-size:13px">${s.hi} high · ${s.lo} low · ${s.miss} unpriced${s.ar?` · <span class="er">${s.ar} arithmetic error${s.ar>1?'s':''}</span>`:''}${s.qd?` · <span class="er">${s.qd} quantity change${s.qd>1?'s':''}</span>`:''}${s.b.unmatched?` · ${s.b.unmatched} rows not matched`:''}</div>
-   <div class="row"><button class="btn sm" data-act="bidreimport" data-b="${s.b.id}">Re-import</button><button class="btn sm dng" data-act="biddel" data-b="${s.b.id}">Remove</button></div></div>`}).join('')}</div>`
+   <div class="row"><button class="btn sm" data-act="bidbank" data-b="${s.b.id}">Save to rate bank</button><button class="btn sm" data-act="bidreimport" data-b="${s.b.id}">Re-import</button><button class="btn sm dng" data-act="biddel" data-b="${s.b.id}">Remove</button></div></div>`}).join('')}</div>`
   :`<div class="empty" style="margin-top:16px">No ${qs?'tenders':'quotes'} yet. Import a priced BQ — FORGE matches its rows to your items in order and by description.</div>`}</section>
- ${B.length?`<section class="band" style="padding-top:0"><div class="scroll" style="max-height:70vh"><table class="td"><thead><tr><th>Item</th><th>Description</th><th class="num">Qty</th><th>Unit</th><th class="num">Your rate +OH&P</th>${B.map(b=>`<th class="num">${esc(b.name)}</th><th class="num">Var</th>`).join('')}</tr></thead><tbody>
-  ${c.secs.map(so=>`<tr><td></td><td class="d"><b>${esc(so.s.name)}</b></td><td colspan="${3+B.length*2}"></td></tr>`+so.rows.filter(r=>!r.hd).map(r=>{const er=r.r.T*U;return `<tr><td>${esc(r.it.ref)}</td><td class="d">${esc(r.it.desc)}</td><td class="num">${qf(rnd(r.q,3))}</td><td>${esc(r.it.unit)}</td><td class="num">${money(er)}</td>
+ ${B.length?`<section class="band" style="padding-top:0"><div class="scroll" style="max-height:70vh"><table class="td"><thead><tr><th>Item</th><th>Description</th><th class="num">Qty</th><th>Unit</th><th class="num">Your rate +OH&P</th><th class="num">Market median</th>${B.map(b=>`<th class="num">${esc(b.name)}</th><th class="num">Var</th>`).join('')}</tr></thead><tbody>
+  ${c.secs.map(so=>`<tr><td></td><td class="d"><b>${esc(so.s.name)}</b></td><td colspan="${4+B.length*2}"></td></tr>`+so.rows.filter(r=>!r.hd).map(r=>{const er=r.r.T*U;return `<tr><td>${esc(r.it.ref)}</td><td class="d">${esc(r.it.desc)}</td><td class="num">${qf(rnd(r.q,3))}</td><td>${esc(r.it.unit)}</td><td class="num">${money(er)}</td><td class="num mut">${(m=>m?money(m.med):'—')(bankStats(r.it.desc,r.it.unit))}</td>
    ${B.map(b=>{const v=b.rates[r.it.id],has=v!=null&&v!=='';const vr=has&&er?(num(v)-er)/er*100:null;const bq=b.qtys&&b.qtys[r.it.id],ba=b.amounts&&b.amounts[r.it.id];const arE=has&&bq!=null&&ba!=null&&Math.abs(num(bq)*num(v)-num(ba))>Math.max(1,Math.abs(num(ba))*.001);
     const tip=arE?`Their sheet: ${qf(bq)} × ${money(v)} = ${money(num(bq)*num(v))}, but shows ${money(ba)}`:'';
     return `<td class="${vr!=null&&vr>e.thr?'hi':vr!=null&&vr<-e.thr?'lo':''}" title="${esc(tip)}"><input data-k="bid" data-b="${b.id}" data-i="${r.it.id}" data-fk="b${b.id}${r.it.id}" inputmode="decimal" value="${has?esc(v):''}" placeholder="—" aria-label="${esc(b.name)} rate"></td><td class="num ${arE?'er':''}">${vr==null?'':(vr>0?'+':'')+vr.toFixed(0)+'%'}${arE?' ⚠':''}</td>`}).join('')}</tr>`}).join('')).join('')}
-  <tr><td></td><td class="d"><b>Re-measured total (net)</b></td><td colspan="2"></td><td class="num"><b>${money(benchmark)}</b></td>${st.map(s=>`<td class="num"><b>${money(s.rec)}</b></td><td></td>`).join('')}</tr></tbody></table></div>
+  <tr><td></td><td class="d"><b>Re-measured total (net)</b></td><td colspan="2"></td><td class="num"><b>${money(benchmark)}</b></td><td></td>${st.map(s=>`<td class="num"><b>${money(s.rec)}</b></td><td></td>`).join('')}</tr></tbody></table></div>
   <p class="mut" style="font-size:13px">Shaded = more than ${num(e.thr)}% above your rate; dashed = more than ${num(e.thr)}% below (possible under-pricing). ⚠ = the tenderer's own quantity × rate doesn't equal their amount — hover for detail.</p></section>`:''}`}
 function matchRows(e,rows){const items=calc(e).items.map(x=>x.it);const used=new Set();let p=0,un=0;const out={rates:{},qtys:{},amounts:{}};
  const score=(r,it)=>sim(r.desc,it.desc)+(r.ref&&it.ref&&String(r.ref).trim().toLowerCase()===String(it.ref).trim().toLowerCase()?.25:0)+(normU(r.unit)&&normU(r.unit)===normU(it.unit)?.1:0);
@@ -541,9 +573,18 @@ function matchRows(e,rows){const items=calc(e).items.map(x=>x.it);const used=new
 
 /* ---------- LIBRARY ---------- */
 function vLib(){const used={};Object.values(ESTS).forEach(e=>e.sections.forEach(s=>s.items.forEach(it=>{if(it.asm)used[it.asm]=(used[it.asm]||0)+1})));
- const tabs=`<div class="tool"><span class="seg"><button data-act="libtab" data-v="res" aria-pressed="${LIBTAB==='res'}">Resources (${LIB.resources.length})</button><button data-act="libtab" data-v="asm" aria-pressed="${LIBTAB==='asm'}">Rate build-ups (${LIB.assemblies.length})</button></span>
+ const tabs=`<div class="tool"><span class="seg"><button data-act="libtab" data-v="res" aria-pressed="${LIBTAB==='res'}">Resources (${LIB.resources.length})</button><button data-act="libtab" data-v="asm" aria-pressed="${LIBTAB==='asm'}">Rate build-ups (${LIB.assemblies.length})</button><button data-act="libtab" data-v="bank" aria-pressed="${LIBTAB==='bank'}">Rate bank (${BANK.length})</button></span>
   <input type="search" placeholder="Search" data-k="filter" data-fk="libf" value="${esc(FILTER)}" style="max-width:220px"><span class="grow"></span><span class="mut" style="font-size:13px">Starter prices are samples — replace them with your current supplier quotes and labour rates.</span></div>`;
  const f=FILTER.toLowerCase();
+ if(LIBTAB==='bank'){const pj={};BANK.forEach(b=>{const k=b.project||'Unnamed';pj[k]=(pj[k]||0)+1});const list=BANK.filter(b=>!f||(b.desc+' '+b.project+' '+b.contractor+' '+b.loc).toLowerCase().includes(f));
+  return tabs+`<section class="band"><div class="row" style="margin-bottom:6px"><h2 style="font-size:32px" class="grow">Rate bank</h2><button class="btn pri" data-act="bankimport">Import priced BQ / claim</button></div>
+  <p class="mut" style="max-width:75ch;margin-top:0">Real rates contractors have charged. Every bill item is matched against this bank, so the Worksheet and tender comparison show the market median beside your rate. Import past priced BQs, claims and variations from Excel/CSV, or use <b>Save to rate bank</b> on any tender.</p>
+  <label class="row" style="font-size:14px;margin:10px 0">Escalate older rates by <input data-k="esc" data-fk="esc" inputmode="decimal" value="${esc(LIB.esc??5)}" style="width:80px"> % per year to bring them to today's prices</label>
+  ${Object.keys(pj).length?`<div class="row" style="margin-bottom:14px">${Object.entries(pj).map(([k,n])=>`<span class="chip" style="font-size:13px;padding:6px 10px">${esc(k)} · ${n} <button class="btn ic dng" style="width:24px;min-height:24px;margin-left:4px" data-act="bankproj" data-p="${esc(k)}" aria-label="Remove ${esc(k)} from rate bank">×</button></span>`).join('')}</div>`:''}
+  ${BANK.length?`<div class="scroll"><table class="lt"><thead><tr><th>Description</th><th style="width:70px">Unit</th><th style="width:120px" class="num">Rate (J$)</th><th style="width:110px">Date</th><th>Project</th><th>Contractor</th><th style="width:50px"></th></tr></thead><tbody>
+   ${list.slice(0,300).map(b=>`<tr><td>${esc(b.desc)}</td><td>${esc(b.unit)}</td><td class="num">${money(b.rate)}</td><td style="white-space:nowrap">${esc(b.date)}</td><td>${esc(b.project)}<div class="mut" style="font-size:12px">${esc(b.loc||'')} ${esc(b.src||'')}</div></td><td>${esc(b.contractor)}</td><td><button class="btn ic dng" data-act="bankdel" data-r="${b.id}" aria-label="Delete rate">×</button></td></tr>`).join('')}</tbody></table></div>
+   ${list.length>300?`<p class="mut">Showing 300 of ${list.length} — search to narrow down.</p>`:''}`
+  :`<div class="empty">The rate bank is empty. Start with the priced BQs from your past projects — every one you add makes the market check sharper.</div>`}</section>`}
  if(LIBTAB==='res')return tabs+`<section class="band"><div class="row" style="margin-bottom:12px"><h2 style="font-size:32px" class="grow">Resources</h2><button class="btn pri" data-act="resadd">Add resource</button><button class="btn" data-act="bulk">Adjust prices by %</button></div>
   <div class="scroll"><table class="lt"><thead><tr><th style="width:80px">Code</th><th>Name</th><th style="width:150px">Type</th><th style="width:90px">Unit</th><th style="width:140px" class="num">Rate (J$)</th><th style="width:50px"></th></tr></thead><tbody>
   ${LIB.resources.filter(r=>!f||(r.code+' '+r.name).toLowerCase().includes(f)).sort((a,b)=>K4.indexOf(a.type)-K4.indexOf(b.type)||String(a.code).localeCompare(b.code)).map(r=>`<tr><td><input data-k="res" data-r="${r.id}" data-f="code" data-fk="rc${r.id}" value="${esc(r.code)}"></td><td><input data-k="res" data-r="${r.id}" data-f="name" data-fk="rn${r.id}" value="${esc(r.name)}"></td>
@@ -605,9 +646,9 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-act]');i
  case'open':CUR=d.id;VIEW='ws';FILTER='';TK.pts=[];render();window.scrollTo(0,0);break;
  case'dupest':{const o=ESTS[d.id],n=clone(o);n.id=uid();n.name=o.name+' (copy)';n.sample=false;n.created=Date.now();n.revs=[];ESTS[n.id]=n;saveEst(n);render();toast('Duplicated');break}
  case'delest':confirmBox(`Delete “${ESTS[d.id].name}”? This removes it from every device.`,'Delete estimate',()=>{delete ESTS[d.id];LS.del('e.'+d.id);LIB.del=[...(LIB.del||[]),d.id].slice(-500);saveLib();writeIndex();cloud('e_'+d.id,null);if(CUR===d.id)CUR=null;render()});break;
- case'backup':dl('FORGE backup '+today()+'.json',JSON.stringify({forge:1,lib:LIB,estimates:Object.values(ESTS)}));break;
+ case'backup':dl('FORGE backup '+today()+'.json',JSON.stringify({forge:1,lib:LIB,bank:BANK,estimates:Object.values(ESTS)}));break;
  case'importjson':pickFile('.json').then(async f=>{if(!f)return;try{const o=JSON.parse(await f.text());if(!o.forge)throw 0;let n=0;(o.estimates||[]).forEach(x=>{if(x&&x.id&&x.sections){ESTS[x.id]=x;saveEst(x);n++}});
-  if(o.lib&&o.lib.resources){LIB=o.lib;idx();saveLib()}toast(`Restored ${n} estimate${n===1?'':'s'}${o.lib?' and your cost library':''}`);render()}catch{toast('That is not a FORGE backup file')}});break;
+  if(o.lib&&o.lib.resources){LIB=o.lib;idx();saveLib()}if(Array.isArray(o.bank)){const have=new Set(BANK.map(b=>b.id));BANK.push(...o.bank.filter(b=>b&&b.id&&!have.has(b.id)));bankSave()}toast(`Restored ${n} estimate${n===1?'':'s'}${o.lib?' and your cost library':''}`);render()}catch{toast('That is not a FORGE backup file')}});break;
  case'undo':undo();break;
  case'addsec':mut(e=>e.sections.push({id:uid(),name:'New section',items:[newItem({ref:'A'})]}));break;
  case'sectog':mut(()=>{const s=sec();s.col=!s.col});break;
@@ -641,6 +682,13 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-act]');i
  case'biddel':confirmBox('Remove this '+(e.mode==='qs'?'tender':'quote')+'?','Remove',()=>mut(e=>e.tenders=e.tenders.filter(b=>b.id!==d.b)));break;
  case'tdexport':if(!window.XLSX)break;{const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,sheet(tdAOA(e,calc(e)),[8,50,10,8,16,...e.tenders.flatMap(()=>[14,8])]),'Comparison');dl(fname(e,'xlsx').replace('.xlsx',' tender comparison.xlsx'),XLSX.write(wb,{bookType:'xlsx',type:'array'}))}break;
  case'libtab':LIBTAB=d.v;FILTER='';render();break;
+ case'bankview':bankView(d.s,d.i);break;
+ case'bankimport':importSheet('Import priced rates',rows=>{setTimeout(()=>bankMeta('About these rates',{date:today()},x=>{const n=bankAddRows(rows,x);toast(n?`Added ${n} rates to the bank`:'No priced rows found — check the Rate or Amount column');render()}),60)});break;
+ case'bidbank':{const b=e.tenders.find(x=>x.id===d.b);bankMeta('Save tender rates',{project:e.name,contractor:b.name,date:e.date,loc:e.loc,src:'tender'},x=>{
+  BANK=BANK.filter(r=>!(r.project===x.project&&r.contractor===x.contractor&&r.src===x.src));const rows=calc(e).items.filter(i=>b.rates[i.it.id]!=null&&b.rates[i.it.id]!=='').map(i=>({desc:i.it.desc,unit:i.it.unit,rate:num(b.rates[i.it.id])}));
+  const n=bankAddRows(rows,x);toast(`Saved ${n} rates from ${b.name}`);render()});break}
+ case'bankdel':BANK=BANK.filter(b=>b.id!==d.r);bankSave();render();break;
+ case'bankproj':confirmBox(`Remove all ${BANK.filter(b=>(b.project||'Unnamed')===d.p).length} rates from “${d.p}”?`,'Remove',()=>{BANK=BANK.filter(b=>(b.project||'Unnamed')!==d.p);bankSave();render()});break;
  case'resadd':libMut(()=>{LIB.resources.push({id:uid(),code:'NEW',name:'New resource',type:'M',unit:'nr',rate:0})});break;
  case'resdel':{const n=LIB.assemblies.filter(x=>x.lines.some(l=>l.rid===d.r)).length;confirmBox(n?`This resource is used in ${n} build-up${n>1?'s':''}; those lines will be removed. Delete it?`:'Delete this resource?','Delete',()=>libMut(()=>{LIB.resources=LIB.resources.filter(r=>r.id!==d.r);LIB.assemblies.forEach(x=>x.lines=x.lines.filter(l=>l.rid!==d.r))}));break}
  case'bulk':askBox('Adjust prices',[{k:'type',label:'Apply to',type:'select',v:'M',opts:[['all','All resources'],...K4.map(k=>[k,TY[k]])]},{k:'pct',label:'Change by % (e.g. 7.5 or -5)',type:'number',v:''}],v=>{const p=num(v.pct);if(!p)return false;libMut(()=>LIB.resources.forEach(r=>{if(v.type==='all'||r.type===v.type)r.rate=rnd(num(r.rate)*(1+p/100),2)}));toast('Prices updated')},'Apply');break;
@@ -664,6 +712,7 @@ main.addEventListener('change',ev=>{const n=ev.target,d=n.dataset,k=d.k,e=est();
  else if(k==='tklink')tkLink(d.m,v);
  else if(k==='res')libMut(()=>{const r=LIB.resources.find(x=>x.id===d.r);r[d.f]=d.f==='rate'?num(v):v});
  else if(k==='asm')libMut(()=>{AM[ASEL][d.f]=v});
+ else if(k==='esc')libMut(()=>{LIB.esc=num(v)});
  else if(k==='line')libMut(()=>{const l=AM[ASEL].lines[+d.l];l[d.f]=d.f==='rid'?v:num(v)});
 });
 let FT;main.addEventListener('input',ev=>{const n=ev.target,d=n.dataset,e=est();
@@ -694,6 +743,7 @@ function doRender(){const a=document.activeElement,fk=a&&a.dataset?a.dataset.fk:
 /* ---------- boot ---------- */
 LIB=LS.get('lib');(LS.get('index')||[]).forEach(id=>{const e=LS.get('e.'+id);if(e)ESTS[id]=e});
 if(!LIB||!LIB.resources){LIB=seedLib();LS.set('lib',LIB)}idx();
+{const b=LS.get('bank');if(b&&Array.isArray(b.e)){BANK=b.e;BANKU=b.u||0}}
 if(!Object.keys(ESTS).length&&!LS.get('seeded')){const s=seedEst();ESTS[s.id]=s;LS.set('e.'+s.id,s);writeIndex();LS.set('seeded',1)}
 {const v=LS.get('view');if(v&&(v.CUR==null||ESTS[v.CUR])){VIEW=v.VIEW==='tk'?'ws':v.VIEW;CUR=v.CUR}}
 render();
@@ -709,6 +759,10 @@ render();
  for(const eid of Object.keys(ESTS)){const e=ESTS[eid];if(del.has(eid)){delete ESTS[eid];LS.del('e.'+eid);continue}
   if(hasCE&&e.sample&&e.upd<=1&&!cl['e_'+eid]){delete ESTS[eid];LS.del('e.'+eid);continue}const c=cl['e_'+eid];if(!c||(c.u||0)<e.upd)cloud('e_'+eid,pack(e))}
  if(!cl.lib||(LIB.u||0)>(cl.lib.u||0))cloud('lib',{j:JSON.stringify(LIB),u:LIB.u||0});
+ const bd=Object.keys(cl).filter(k=>/^bank_\d+$/.test(k)).map(k=>cl[k]);
+ if(bd.length){const cu=Math.max(...bd.map(x=>x.u||0)),set=bd.filter(x=>x.u===cu).sort((a,b)=>a.i-b.i);BANKCH=Math.max(...bd.map(x=>(x.i||0)+1));
+  if(cu>BANKU&&set.length===(set[0].of||set.length)){try{BANK=set.flatMap(x=>JSON.parse(x.j));BANKU=cu;LS.set('bank',{u:BANKU,e:BANK});BMC.clear()}catch{}}else if(BANKU>cu)bankCloud()}
+ else if(BANK.length)bankCloud();
  if(CUR&&!ESTS[CUR]){CUR=null;VIEW='home'}writeIndex();idx();setSync('Synced to your account');render()})();
 }
 </script>
