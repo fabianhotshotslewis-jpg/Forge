@@ -179,7 +179,14 @@ const normU=u=>{const s=String(u||'').toLowerCase().replace(/[\s.]/g,'').replace
   if(/^(m3|cum|cubm|cubicm)$/.test(s))return'm3';if(/^(m2|sqm|sm|squarem)$/.test(s))return'm2';if(/^(m|lm|linm|rm|mtr)$/.test(s))return'm';
   if(/^(nr|no|nos|each|ea|pcs|pc)$/.test(s))return'nr';if(/^(t|tonne|tonnes|ton)$/.test(s))return't';if(/^(sum|item|ls|lumpsum)$/.test(s))return'sum';return s};
 const STOP=new Set('the and for with into from all including incl per not exceeding exc over under ditto any other etc thick wide deep high supply supplied fix fixed fixing provide complete similar works work'.split(' '));
-const toks=s=>new Set(String(s||'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').split(/\s+/).filter(w=>w.length>2&&!STOP.has(w)));
+const SYN={blockwork:'block',blockwall:'block',blockwalls:'block',blocks:'block',walling:'wall',walls:'wall',cores:'cavity',core:'cavity',cavities:'cavity',pockets:'cavity',pocket:'cavity',
+ rendering:'render',plaster:'render',plastering:'render',screeding:'screed',painting:'paint',emulsion:'paint',zinc:'roofsheet',sheeting:'roofsheet',sheets:'roofsheet',alum:'roofsheet',
+ reinforcement:'rebar',reinforcing:'rebar',bars:'rebar',bar:'rebar',formwork:'formwork',shuttering:'formwork',excavate:'excavation',excavating:'excavation',
+ doors:'door',windows:'window',louvres:'louvre',louver:'louvre',louvers:'louvre',gutters:'gutter',guttering:'gutter',downpipes:'downpipe',tiles:'tile',tiling:'tile',
+ fencing:'fence',chainlink:'chain',ceilings:'ceiling',slabs:'slab',beams:'beam',columns:'column',footings:'footing',foundations:'foundation',pipes:'pipe',piping:'pipe',
+ demolish:'demolition',demolishing:'demolition',remove:'removal',removing:'removal',hardcore:'fill',marl:'fill',filling:'fill',backfill:'fill',concreting:'concrete'};
+const canon=w=>{if(SYN[w])return SYN[w];if(w.length>4&&w.endsWith('s')&&!w.endsWith('ss')){const t=w.slice(0,-1);return SYN[t]||t}return w};
+const toks=s=>new Set(String(s||'').toLowerCase().replace(/(\d)\s+mm\b/g,'$1mm').replace(/[^a-z0-9 ]/g,' ').split(/\s+/).filter(w=>w.length>2&&!STOP.has(w)).map(canon));
 const sim=(a,b)=>{const A=toks(a),B=toks(b);if(!A.size||!B.size)return 0;let n=0;A.forEach(w=>{if(B.has(w))n++});return n/Math.sqrt(A.size*B.size)};
 let TT;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(TT);TT=setTimeout(()=>t.hidden=true,3600)}
 
@@ -304,12 +311,12 @@ const UNDO={},TM={},Q={};
 /* rate bank: real rates from past BQs, tenders and claims */
 let BANK=[],BANKU=0,BANKCH=0;const BT=new Map(),BMC=new Map();
 function bankSave(){BANKU=Date.now();BMC.clear();LS.set('bank',{u:BANKU,e:BANK});clearTimeout(TM.bank);TM.bank=setTimeout(bankCloud,1500)}
-function bankCloud(){if(!cloudOn())return;const N=600,n=Math.ceil(BANK.length/N);for(let i=0;i<n;i++)cloud('bank_'+i,{j:JSON.stringify(BANK.slice(i*N,(i+1)*N)),u:BANKU,i,of:n});for(let i=n;i<BANKCH;i++)cloud('bank_'+i,null);BANKCH=n}
+function bankCloud(){if(!cloudOn())return;const N=400,n=Math.ceil(BANK.length/N);for(let i=0;i<n;i++)cloud('bank_'+i,{j:JSON.stringify(BANK.slice(i*N,(i+1)*N)),u:BANKU,i,of:n});for(let i=n;i<BANKCH;i++)cloud('bank_'+i,null);BANKCH=n}
 const upliftU=e=>(1+num(e.mk.oh)/100)*(1+num(e.mk.prof)/100);
 function bankStats(desc,unit){const key=desc+'|'+unit;if(BMC.has(key))return BMC.get(key);const u=normU(unit),A=toks(desc);let out=null;
  if(A.size&&BANK.length){const esc=num(LIB.esc??5)/100,now=Date.now(),hits=[];
   for(const b of BANK){if(u&&normU(b.unit)!==u)continue;let B=BT.get(b.id);if(!B){B=toks(b.desc);BT.set(b.id,B)}if(!B.size)continue;
-   let n=0;A.forEach(w=>{if(B.has(w))n++});const s=n/Math.sqrt(A.size*B.size);if(s<.55)continue;
+   let n=0;A.forEach(w=>{if(B.has(w))n++});const sa=[...A].filter(w=>/^\d+(mm|m|ga|gauge)?$/.test(w)),sb=[...B].filter(w=>/^\d+(mm|m|ga|gauge)?$/.test(w));if(sa.length&&sb.length&&!sa.some(w=>B.has(w)))continue;const s=Math.max(n/Math.sqrt(A.size*B.size),n>=3?.92*n/Math.min(A.size,B.size):0);if(s<.6)continue;
    const t=b.date?Date.parse(b.date):NaN,yrs=isFinite(t)?Math.max(0,(now-t)/3.156e10):0;hits.push({b,s,r:num(b.rate)*Math.pow(1+esc,yrs)})}
   if(hits.length){const rs=hits.map(h=>h.r).sort((a,b)=>a-b),L=rs.length;out={n:L,min:rs[0],max:rs[L-1],med:L%2?rs[(L-1)/2]:(rs[L/2-1]+rs[L/2])/2,hits:hits.sort((a,b)=>b.s-a.s||b.r-a.r).slice(0,40)}}}
  BMC.set(key,out);return out}
@@ -853,7 +860,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-act]');i
  case'delest':confirmBox(`Delete “${ESTS[d.id].name}”? This removes it from every device.`,'Delete estimate',()=>{delete ESTS[d.id];LS.del('e.'+d.id);LIB.del=[...(LIB.del||[]),d.id].slice(-500);saveLib();writeIndex();cloud('e_'+d.id,null);if(CUR===d.id)CUR=null;render()});break;
  case'backup':dl('FORGE backup '+today()+'.json',JSON.stringify({forge:1,lib:LIB,bank:BANK,estimates:Object.values(ESTS)}));break;
  case'importjson':pickFile('.json').then(async f=>{if(!f)return;try{const o=JSON.parse(await f.text());if(!o.forge)throw 0;let n=0;(o.estimates||[]).forEach(x=>{if(x&&x.id&&x.sections){ESTS[x.id]=x;saveEst(x);n++}});
-  if(o.lib&&o.lib.resources){LIB=o.lib;idx();saveLib()}if(Array.isArray(o.bank)){const have=new Set(BANK.map(b=>b.id));BANK.push(...o.bank.filter(b=>b&&b.id&&!have.has(b.id)));bankSave()}toast(`Restored ${n} estimate${n===1?'':'s'}${o.lib?' and your cost library':''}`);render()}catch{toast('That is not a FORGE backup file')}});break;
+  if(o.lib&&o.lib.resources){LIB=o.lib;idx();saveLib()}if(Array.isArray(o.bank)){const have=new Set(BANK.map(b=>b.id));BANK.push(...o.bank.filter(b=>b&&b.id&&!have.has(b.id)));bankSave()}const bn=Array.isArray(o.bank)?o.bank.length:0;toast([n?`Restored ${n} estimate${n===1?'':'s'}`:'',o.lib?'your cost library':'',bn?`${bn} rates added to the Rate Bank`:''].filter(Boolean).join(', ')||'Nothing to restore in that file');render()}catch{toast('That is not a FORGE backup file')}});break;
  case'undo':undo();break;
  case'addsec':mut(e=>e.sections.push({id:uid(),name:'New section',items:[newItem({ref:'A'})]}));break;
  case'sectog':mut(()=>{const s=sec();s.col=!s.col});break;
@@ -945,7 +952,7 @@ document.addEventListener('keydown',ev=>{if(!$('#modal').hidden)return;const inF
 let RW;window.addEventListener('resize',()=>{clearTimeout(RW);RW=setTimeout(()=>{if(VIEW==='tk'&&TK.zoom===0)render()},200)});
 
 /* ---------- self-update (hosted copy checks for a newer version) ---------- */
-const APPVER='20261206181921';let UPD=null;
+const APPVER='20261206183525';let UPD=null;
 async function checkUpdate(){if(!STANDALONE||!/^https?:$/.test(location.protocol)||UPD)return;
  try{const r=await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(new RegExp('const APP'+'VER=.([0-9]+).'));
   if(m&&m[1]!==APPVER&&m[1]!=='dev'){UPD=m[1];if(document.hidden){location.replace(location.pathname+'?v='+UPD);return}
