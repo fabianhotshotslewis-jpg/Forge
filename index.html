@@ -462,7 +462,7 @@ function sumOut(e){const c=calc(e),qs=e.mode==='qs',t=c.direct||1;
  return `<div class="mut">${qs?'Pre-tender estimate':'Bid price'} incl. GCT</div><div class="big">${J(c.total)}</div>
   <div class="kpis"><div class="kpi"><b>${J(c.direct)}</b><span>Net measured work</span></div><div class="kpi"><b>${J(c.sub-c.direct)}</b><span>Prelims, overheads, profit & allowances</span></div><div class="kpi"><b>${J(c.gct)}</b><span>GCT ${num(e.mk.gct)}%</span></div>
   ${e.gfa?`<div class="kpi"><b>${J(c.total/e.gfa)}</b><span>Per m² of ${qf(e.gfa)} m² GFA</span></div>`:''}${qs?'':`<div class="kpi"><b>${J(c.prof)}</b><span>Margin ${c.sub?(c.prof/c.sub*100).toFixed(1):0}% of bid ex-GCT</span></div>`}</div>
-  <div class="mass" role="img" aria-label="Cost mix">${mass}</div>${legend(c)}
+  ${c.direct?`<div class="mass" role="img" aria-label="Cost mix">${mass}</div>${legend(c)}`:`<div class="empty" style="margin:18px 0">Nothing priced yet. Add items on the Worksheet and the cost breakdown appears here.</div>`}
   <h3 style="font-size:24px;margin:26px 0 8px">General summary</h3>
   <div class="scroll"><table class="gs"><thead><tr><th>Section</th><th class="num">Amount (J$)</th><th class="num">%</th></tr></thead><tbody>
   ${c.secs.map(so=>`<tr><td>${esc(so.s.name)}</td><td class="num">${money(so.amt)}</td><td class="num">${(so.amt/(c.direct||1)*100).toFixed(1)}</td></tr>`).join('')}
