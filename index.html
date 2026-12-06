@@ -264,7 +264,7 @@ const est=()=>ESTS[CUR]||null;
 const writeIndex=()=>LS.set('index',Object.keys(ESTS));
 /* cloud: Claude account store inside claude.ai, Supabase (with logins) everywhere else */
 const SUPA_URL='https://pzpebnbnuqfoyvdxsikt.supabase.co',SUPA_KEY='sb_publishable_A_JDa9bNOb2Taqx7F0OHlA_pDlfMwU6';
-let SB=null,SBUSER=null,LASTSYNC=0;
+let SB=null,SBUSER=null,LASTSYNC=0,LASTERR='';
 const sbCfg=()=>{const o=LS.get('supa')||{};return{url:(o.url||SUPA_URL).trim(),key:(o.key||SUPA_KEY).trim()}};
 const sbErr=e=>({code:(e&&(e.code==='42501'||/permission|row-level|JWT|not authorized/i.test(e.message||'')))?'denied':'unavailable',message:e&&e.message});
 function supaCol(){return{
@@ -279,7 +279,7 @@ async function flush(key){const q=Q[key];q.busy=true;setSync('Saving…');let tr
  while(q.next!==undefined){const o=q.next;q.next=undefined;if(!cloudOn())break;
   try{if(o===null)await col().doc(key).delete();else await col().doc(key).set(o);setSync('Saved to cloud');tries=0}
   catch(err){if(err&&err.code==='unavailable'&&q.next===undefined&&tries++<6){q.next=o;await new Promise(r=>setTimeout(r,1500*tries+Math.random()*1500));continue}
-   setSync(err&&err.code==='quota_exceeded'?'Cloud storage full — saved on this device':err&&err.code==='denied'?'Cloud refused the save — sign in again':'Offline — saved on this device')}}
+   LASTERR=(err&&err.message)||LASTERR;setSync(err&&err.code==='quota_exceeded'?'Cloud storage full — saved on this device':err&&err.code==='denied'?'Cloud refused the save — sign in again':'Offline — saved on this device')}}
  q.busy=false}
 const pack=e=>({j:JSON.stringify(e),u:e.upd,n:e.name});
 function saveEst(e){e.upd=Date.now();LS.set('e.'+e.id,e);writeIndex();clearTimeout(TM[e.id]);
@@ -648,7 +648,7 @@ function exportMenu(){const e=est();openModal('Export',`<p class="mut">${(DL||ST
 /* ---------- account (Supabase) ---------- */
 function acctModal(){const c=sbCfg();
  if(!c.url||!c.key||!SB)return cloudSettings();
- if(SBUSER)return openModal('Account',`<p>Signed in as <b>${esc(SBUSER.email||'')}</b></p><p class="mut">${esc(SYNC)}${LASTSYNC?` · last synced ${new Date(LASTSYNC).toLocaleTimeString()}`:''}</p>
+ if(SBUSER)return openModal('Account',`<p>Signed in as <b>${esc(SBUSER.email||'')}</b></p><p class="mut">${esc(SYNC)}${LASTSYNC?` · last synced ${new Date(LASTSYNC).toLocaleTimeString()}`:''}</p>${LASTERR?`<p class="unp" style="font-size:13px">Supabase said: ${esc(LASTERR)}</p>`:''}
   <p class="mut" style="font-size:13px">Your estimates, cost library and rate bank are saved to your private cloud space. Sign in with the same email on any computer to see them.</p>
   <div class="row"><button class="btn" data-x="sync">Sync now</button><button class="btn" data-x="out">Sign out</button><button class="btn dng" data-x="wipe">Sign out and clear this computer</button></div>`,m=>{
   m.body.addEventListener('click',async ev=>{const x=ev.target.dataset.x;if(!x)return;
@@ -791,8 +791,8 @@ if(!Object.keys(ESTS).length&&!LS.get('seeded')){const s=seedEst();ESTS[s.id]=s;
 {const v=LS.get('view');if(v&&(v.CUR==null||ESTS[v.CUR])){VIEW=v.VIEW==='tk'?'ws':v.VIEW;CUR=v.CUR}}
 render();
 async function cloudMerge(){if(!cloudOn())return;setSync('Syncing…');
- let snap;try{snap=await Promise.race([col().get(),new Promise((_,r)=>setTimeout(()=>r({code:'timeout'}),12000))])}catch(err){setSync(err&&err.code==='denied'?'Sign in again to sync':'Offline — saved on this device');return}
- LASTSYNC=Date.now();const cl={};snap.docs.forEach(d=>{if(d.exists)cl[d.id]=d.data()});
+ let snap;try{snap=await Promise.race([col().get(),new Promise((_,r)=>setTimeout(()=>r({code:'timeout'}),12000))])}catch(err){LASTERR=(err&&err.message)||'';setSync(err&&err.code==='denied'?'Cloud refused access — see Account':'Offline — saved on this device');return}
+ LASTSYNC=Date.now();LASTERR='';const cl={};snap.docs.forEach(d=>{if(d.exists)cl[d.id]=d.data()});
  if(cl.lib){try{const L=JSON.parse(cl.lib.j);if(L&&L.resources&&(L.u||0)>(LIB.u||0)){LIB=L;LS.set('lib',LIB)}}catch{}}
  const del=new Set(LIB.del||[]),hasCE=Object.keys(cl).some(k=>k.startsWith('e_'));
  for(const k in cl){if(!k.startsWith('e_'))continue;const eid=k.slice(2);if(del.has(eid))continue;try{const ce=JSON.parse(cl[k].j),le=ESTS[eid];if(!le||ce.upd>le.upd){ESTS[eid]=ce;LS.set('e.'+eid,ce)}}catch{}}
