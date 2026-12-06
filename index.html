@@ -271,13 +271,13 @@ const TEMPLATES={
   ['Bill 8 — Doors & windows',['A51','A52','A53','A19']],['Bill 9 — Plumbing & drainage',['A54','A55','A56','A57','A58','A59','A60']],['Bill 10 — Electrical',['A61','A62','A63','A64','A71']],
   ['Bill 11 — External works',['A66','A65','A67','A68','A69','A70']],['Bill 12 — Provisional sums',[]]]}};
 function fromTemplate(key){const T=TEMPLATES[key];if(!T)return[];return T.bills.map(([name,list])=>{let k=0;const items=list.map(x=>{const[id,q]=Array.isArray(x)?x:[x,0];const a=AM[id];if(!a)return null;
-  return newItem({ref:String.fromCharCode(65+(k++%26)),desc:a.name,unit:a.unit,qty:q,asm:a.id})}).filter(Boolean);
- if(/Provisional/.test(name))items.push(newItem({ref:'A',desc:'Provisional sum for unforeseen works',unit:'sum',qty:1,rate:0}),newItem({ref:'B',desc:'Contingency sum',unit:'sum',qty:1,rate:0}));
+  return newItem({ref:String.fromCharCode(65+(k++%26)),desc:a.name,unit:a.unit,qty:q,asm:a.id,tl:/Preliminaries/.test(name)&&/^(month|week)$/.test(a.unit)})}).filter(Boolean);
+ if(/Provisional/.test(name))items.push(newItem({ref:'A',desc:'Provisional sum for unforeseen works',unit:'sum',qty:1,rate:0,kind:'ps'}),newItem({ref:'B',desc:'Prime cost sum for specialist supply (e.g. water tank & pump)',unit:'sum',qty:1,rate:0,kind:'pc'}));
  return{id:uid(),name,items}})}
-const newItem=o=>Object.assign({id:uid(),ref:'',desc:'',unit:'',qty:0,src:'qty',dims:[],tk:[],asm:null,rate:0,split:{L:0,M:0,P:0,S:100},note:''},o);
+const newItem=o=>Object.assign({id:uid(),ref:'',desc:'',unit:'',qty:0,src:'qty',dims:[],tk:[],asm:null,rate:0,split:{L:0,M:0,P:0,S:100},note:'',kind:'',tl:false,pcp:10},o);
 const defMk=m=>m==='qs'?{prel:10,oh:7,prof:10,cont:5,bond:1,gct:15}:{prel:8,oh:7,prof:10,cont:0,bond:1,gct:15};
 function newEst(o){const now=Date.now();return Object.assign({id:uid(),name:'Untitled estimate',client:'',loc:'',mode:'contractor',gfa:0,date:today(),created:now,upd:now,
- sections:[],mk:defMk(o.mode),adj:{L:0,M:0,P:0,S:0},takeoffs:[],scales:{},tenders:[],revs:[],thr:20},o)}
+ sections:[],mk:defMk(o.mode),adj:{L:0,M:0,P:0,S:0},takeoffs:[],scales:{},tenders:[],revs:[],thr:20,dur:0},o)}
 function seedEst(){
  const S=(name,items)=>({id:uid(),name,items:items.map(([ref,desc,unit,q,asm,rate])=>newItem({ref,desc,unit,qty:q,asm:asm||null,rate:rate||0}))});
  const e=newEst({name:'Two-classroom block',client:'Sample school board',loc:'St. Elizabeth',mode:'qs',gfa:140,sample:true,created:1,upd:1});
@@ -288,7 +288,7 @@ function seedEst(){
   S('Roofing',[['A','Timber roof structure, rafters and purlins','m2',165,'A13'],['B','26 ga zinc roof sheeting','m2',175,'A12']]),
   S('Finishes and openings',[['A','Render to internal and external walls','m2',420,'A10'],['B','Emulsion paint to walls','m2',420,'A11'],['C','Ceramic floor tiling','m2',128,'A14'],['D','Aluminium windows','m2',13,'A17'],['E','Steel doors and frames','nr',2,'A19']]),
   S('Services and provisional sums',[['A','Electrical points complete','nr',24,null,9500],['B','Provisional sum: water tank and pump','sum',1,null,350000]])];
- const w=e.sections[2].items[0];w.src='dims';w.dims=[{t:2,l:14,w:3,h:'',ded:false,note:'Long walls'},{t:2,l:10,w:3,h:'',ded:false,note:'End walls'},{t:6,l:1.8,w:1.2,h:'',ded:true,note:'Windows'},{t:2,l:.9,w:2.1,h:'',ded:true,note:'Doors'}];
+ e.sections[5].items[1].kind='ps';const w=e.sections[2].items[0];w.src='dims';w.dims=[{t:2,l:14,w:3,h:'',ded:false,note:'Long walls'},{t:2,l:10,w:3,h:'',ded:false,note:'End walls'},{t:6,l:1.8,w:1.2,h:'',ded:true,note:'Windows'},{t:2,l:.9,w:2.1,h:'',ded:true,note:'Doors'}];
  const c=calc(e),U=(1+e.mk.oh/100)*(1+e.mk.prof/100),F=[1.04,.93,1.36,1,1.08,.71,.97,1.12,1.02,.95,1.19,1.05,.88,1.01,1.1,.98,1.27,.9,1.03,.99,1.06,1.15];
  const b={id:uid(),name:'Sample Contractors Ltd',rates:{},qtys:{},amounts:{},submitted:0};
  c.items.forEach((x,i)=>{const r=rnd(x.r.T*U*F[i%F.length]);b.rates[x.it.id]=r;b.qtys[x.it.id]=rnd(x.q,3);b.amounts[x.it.id]=rnd(x.q*r)});
@@ -356,15 +356,18 @@ function tkQty(m,e){const s=e.scales[scaleKey(m.file,m.page)]||0,P=m.pts;let v=0
  else{let a=0;for(let i=0;i<P.length;i++){const[x1,y1]=P[i],[x2,y2]=P[(i+1)%P.length];a+=x1*y2-x2*y1}v=Math.abs(a)/2*s*s}
  v*=num(m.mult)||1;return m.ded?-v:v}
 const tkUnit=m=>m.kind==='count'?'nr':m.kind==='len'?((num(m.mult)||1)!==1?'m²':'m'):((num(m.mult)||1)!==1?'m³':'m²');
-function itemQty(it,e){if(it.src==='dims')return(it.dims||[]).reduce((a,d)=>a+dimV(d),0);
+const durQty=(it,e)=>{const w=num(e.dur),u=normU(it.unit);if(/^(month|months|mth|mo)$/.test(u))return w/4.333;if(/^(week|weeks|wk|wks)$/.test(u))return w;if(/^(day|days)$/.test(u))return w*5;return null};
+const isTL=it=>!!it.tl;
+function itemQty(it,e){if(it.tl&&num(e.dur)){const d=durQty(it,e);if(d!=null)return d}if(it.src==='dims')return(it.dims||[]).reduce((a,d)=>a+dimV(d),0);
  if(it.src==='tk')return(it.tk||[]).reduce((a,id)=>{const m=e.takeoffs.find(x=>x.id===id);return a+(m?tkQty(m,e):0)},0);return num(it.qty)}
-function calc(e){const o={secs:[],items:[],direct:0,L:0,M:0,P:0,S:0,unpriced:0};
- for(const s of e.sections){const so={s,amt:0,L:0,M:0,P:0,S:0,rows:[]};
+function calc(e){const o={secs:[],items:[],direct:0,ps:0,L:0,M:0,P:0,S:0,unpriced:0};
+ for(const s of e.sections){const so={s,amt:0,meas:0,ps:0,L:0,M:0,P:0,S:0,rows:[]};
   for(const it of s.items){if(it.hd){so.rows.push({it,hd:true});continue}
-   const q=itemQty(it,e),r=itemRate(it,e),amt=q*r.T;if(!r.T)o.unpriced++;
-   so.rows.push({it,q,r,amt});so.amt+=amt;K4.forEach(k=>so[k]+=q*r[k]);o.items.push({it,s,q,r,amt})}
-  o.secs.push(so);o.direct+=so.amt;K4.forEach(k=>o[k]+=so[k])}
- const m=e.mk,p=v=>num(v)/100;o.prel=o.direct*p(m.prel);let b=o.direct+o.prel;o.oh=b*p(m.oh);b+=o.oh;o.prof=b*p(m.prof);b+=o.prof;
+   const q=itemQty(it,e),r=itemRate(it,e);let amt=q*r.T;if(!r.T)o.unpriced++;
+   if(it.kind==='ps'||it.kind==='pc'){if(it.kind==='pc')amt*=1+num(it.pcp)/100;so.ps+=amt;so.rows.push({it,q,r,amt});so.amt+=amt;o.items.push({it,s,q,r,amt});continue}
+   so.rows.push({it,q,r,amt});so.amt+=amt;so.meas+=amt;K4.forEach(k=>so[k]+=q*r[k]);o.items.push({it,s,q,r,amt})}
+  o.secs.push(so);o.direct+=so.meas;o.ps+=so.ps;K4.forEach(k=>o[k]+=so[k])}
+ const m=e.mk,p=v=>num(v)/100;o.prel=o.direct*p(m.prel);let b=o.direct+o.prel;o.oh=b*p(m.oh);b+=o.oh;o.prof=b*p(m.prof);b+=o.prof;b+=o.ps;
  o.cont=b*p(m.cont);b+=o.cont;o.bond=b*p(m.bond);b+=o.bond;o.sub=b;o.gct=b*p(m.gct);o.total=b+o.gct;o.cost=o.direct+o.prel+o.oh;return o}
 const mixBar=(r,cls='')=>{const t=K4.reduce((a,k)=>a+Math.max(0,r[k]),0)||1;return `<span class="mix ${cls}" title="${K4.map(k=>TY[k]+' '+Math.round(r[k]/t*100)+'%').join(' · ')}">${K4.map(k=>`<i style="width:${Math.max(0,r[k])/t*100}%;background:var(--c${k})"></i>`).join('')}</span>`};
 const legend=r=>`<div class="legend">${K4.map(k=>`<span><b style="background:var(--c${k})"></b>${TY[k]} ${r?J(r[k]):''}</span>`).join('')}</div>`;
@@ -389,7 +392,7 @@ function askBox(title,fields,fn,label='Save'){openModal(title,fields.map(f=>f.ty
 const LOGO=`<svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M3 10h18c.5 3.6 3.4 5.6 8 5.6V18h-8.6l-2.2 4.2H22V26H8v-3.8h3.6L9.6 18C5.7 17.4 3 14.4 3 10z"/><circle cx="25" cy="6" r="1.6" fill="currentColor"/><circle cx="28.5" cy="9.5" r="1.1" fill="currentColor"/><circle cx="21.5" cy="4" r="1" fill="currentColor"/></svg>`;
 function navHTML(e){const T=(v,l)=>`<button class="tab" data-act="view" data-v="${v}" aria-current="${VIEW===v}">${l}</button>`;
  return `<button class="brand" data-act="view" data-v="home" aria-label="FORGE home">${LOGO}FORGE</button>
- ${e?`<span class="ename" title="${esc(e.name)}">${esc(e.name)}</span><div class="tabs">${T('ws','Worksheet')}${T('tk','Takeoff')}${T('sum','Summary')}${T('td',e.mode==='qs'?'Tenders':'Sub quotes')}</div>`:''}
+ ${e?`<span class="ename" title="${esc(e.name)}">${esc(e.name)}</span><div class="tabs">${T('ws','Worksheet')}${T('tk','Takeoff')}${T('sum','Summary')}${T('rs','Resources')}${T('td',e.mode==='qs'?'Tenders':'Sub quotes')}</div>`:''}
  <div class="navr"><span class="sync" id="sync">${esc(SYNC)}</span>${T('home','Estimates')}${T('lib','Cost library')}${STANDALONE?`<button class="btn sm ${SBUSER?'':'pri'}" data-act="acct">${SBUSER?'Account':'Sign in'}</button>`:''}</div>`}
 
 /* ---------- HOME ---------- */
@@ -414,9 +417,9 @@ function vWS(e){const c=calc(e);const f=FILTER.toLowerCase();
    ${s.col?'':`<div class="sect scroll"><table class="bq"><thead><tr><th class="c-ref">Item</th><th>Description</th><th class="c-q num">Quantity</th><th class="c-u">Unit</th><th class="c-r num">Rate</th><th class="c-a num">Amount</th><th class="c-k num" title="Median of real past rates for similar items, escalated to today">Market</th><th class="c-m">Mix</th><th class="c-x"></th></tr></thead><tbody>
    ${rows.map(r=>{const it=r.it,k=`data-s="${s.id}" data-i="${it.id}"`;
     if(r.hd)return `<tr class="hd"><td><input data-k="it" ${k} data-f="ref" data-fk="r${it.id}" value="${esc(it.ref)}"></td><td colspan="7"><input data-k="it" ${k} data-f="desc" data-fk="d${it.id}" value="${esc(it.desc)}"></td><td class="num"><button class="btn ic dng" data-act="itemdel" ${k} aria-label="Delete">×</button></td></tr>`;
-    const qcell=it.src==='qty'?`<input class="n" data-k="it" ${k} data-f="qty" data-fk="q${it.id}" inputmode="decimal" value="${esc(it.qty)}">`:`<button class="qb" data-act="itemedit" ${k} title="${it.src==='dims'?'From dimension sheet':'From drawing takeoff'}"><span class="chip">${it.src==='dims'?'Dims':'Takeoff'}</span>${qf(rnd(r.q,3))}</button>`;
+    const qcell=it.tl&&num(e.dur)&&durQty(it,e)!=null?`<button class="qb" data-act="itemedit" ${k} title="Follows the contract duration (${num(e.dur)} weeks)"><span class="chip acc">Duration</span>${qf(rnd(r.q,2))}</button>`:it.src==='qty'?`<input class="n" data-k="it" ${k} data-f="qty" data-fk="q${it.id}" inputmode="decimal" value="${esc(it.qty)}">`:`<button class="qb" data-act="itemedit" ${k} title="${it.src==='dims'?'From dimension sheet':'From drawing takeoff'}"><span class="chip">${it.src==='dims'?'Dims':'Takeoff'}</span>${qf(rnd(r.q,3))}</button>`;
     const rcell=it.asm&&AM[it.asm]?`<button class="rb" data-act="itemedit" ${k} title="${esc(AM[it.asm].name)}"><span class="chip">${esc(AM[it.asm].code)}</span>${money(r.r.T)}</button>`:it.asm?`<button class="rb unp" data-act="itemedit" ${k}>Missing build-up</button>`:`<input class="n ${r.r.T?'':'unp'}" data-k="it" ${k} data-f="rate" data-fk="t${it.id}" inputmode="decimal" placeholder="Unpriced" value="${it.rate?esc(it.rate):''}">`;
-    return `<tr><td><input data-k="it" ${k} data-f="ref" data-fk="r${it.id}" value="${esc(it.ref)}" aria-label="Item"></td><td><input data-k="it" ${k} data-f="desc" data-fk="d${it.id}" value="${esc(it.desc)}" aria-label="Description"></td><td>${qcell}</td><td><input data-k="it" ${k} data-f="unit" data-fk="u${it.id}" value="${esc(it.unit)}" aria-label="Unit"></td><td>${rcell}</td><td class="num">${money(r.amt)}</td><td>${mktCell(e,it,r,k)}</td><td>${mixBar(r.r,'tiny')}</td>
+    return `<tr><td><input data-k="it" ${k} data-f="ref" data-fk="r${it.id}" value="${esc(it.ref)}" aria-label="Item"></td><td><div class="row" style="flex-wrap:nowrap;gap:4px">${it.kind?`<span class="chip acc" title="${it.kind==='ps'?'Provisional sum — no overheads or profit added':'Prime cost sum — plus '+num(it.pcp)+'% profit & attendance'}">${it.kind.toUpperCase()}</span>`:''}<input data-k="it" ${k} data-f="desc" data-fk="d${it.id}" value="${esc(it.desc)}" aria-label="Description"></div></td><td>${qcell}</td><td><input data-k="it" ${k} data-f="unit" data-fk="u${it.id}" value="${esc(it.unit)}" aria-label="Unit"></td><td>${rcell}</td><td class="num">${money(r.amt)}</td><td>${mktCell(e,it,r,k)}</td><td>${mixBar(r.r,'tiny')}</td>
      <td class="num"><button class="btn sm" data-act="itemedit" ${k}>Edit</button> <button class="btn ic" data-act="itemmv" data-d="-1" ${k} aria-label="Move up">↑</button> <button class="btn ic dng" data-act="itemdel" ${k} aria-label="Delete">×</button></td></tr>`}).join('')}
    ${rows.length?'':`<tr><td colspan="9" class="mut" style="padding:14px">${f?'No items match the filter.':'No items yet — add one, import a BQ or let AI draft it.'}</td></tr>`}</tbody></table></div>`}</section>`}).join('')}
  ${e.sections.length?'':`<section class="band"><div class="empty">This estimate is empty. <b>Add section</b>, <b>Import BQ</b> from Excel/CSV${AI?', or use <b>AI assist</b> to draft items from a scope of works':''}.</div></section>`}
@@ -447,11 +450,17 @@ function editItem(sid,iid){const e=est(),s=e.sections.find(x=>x.id===sid),orig=s
  const asmOpts=()=>{const g={};LIB.assemblies.forEach(a=>(g[a.trade||'Other']=g[a.trade||'Other']||[]).push(a));return `<option value="">Choose a build-up…</option>`+Object.keys(g).sort().map(k=>`<optgroup label="${esc(k)}">${g[k].map(a=>`<option value="${a.id}" ${a.id===t.asm?'selected':''}>${esc(a.code)} — ${esc(a.name)} (/${esc(a.unit)})</option>`).join('')}</optgroup>`).join('')};
  const body=()=>`<div class="g2"><label class="f">Item ref<input data-f="ref" value="${esc(t.ref)}"></label><label class="f">Unit<input data-f="unit" value="${esc(t.unit)}"></label></div>
   <label class="f">Description<textarea data-f="desc" rows="2">${esc(t.desc)}</textarea></label>
+  <div class="row"><b>Item type</b><span class="seg">${[['','Measured work'],['ps','Provisional sum'],['pc','PC sum']].map(([v,l])=>`<button data-act="kind" data-v="${v}" aria-pressed="${(t.kind||'')===v}">${l}</button>`).join('')}</span></div>
+  ${t.kind==='pc'?`<label class="f" style="max-width:260px">Profit & attendance on PC sum (%)<input data-f="pcp" inputmode="decimal" value="${esc(t.pcp??10)}"></label>`:''}
+  ${t.kind?`<p class="mut" style="font-size:13px;margin:0">${t.kind==='ps'?'Provisional sums are carried at face value — overheads, profit and the prelims % are not added. They are only spent if instructed.':'PC sums are carried at face value plus the profit & attendance % above; overheads and profit are not added again.'}</p>`:''}
+  ${durQty(t,e)!=null?`<label class="row" style="font-size:14px"><input type="checkbox" data-f="tl" data-re="1" ${t.tl?'checked':''} style="width:auto;min-height:auto"> Link quantity to the contract duration${num(e.dur)?` (${num(e.dur)} weeks = ${qf(rnd(durQty(t,e),2))} ${esc(t.unit)})`:' — set the duration on the Summary tab'}</label>`:''}
+  ${t.tl&&num(e.dur)&&durQty(t,e)!=null?`<div class="ftr" style="background:none;border:1px solid var(--line)"><span>Quantity follows the contract duration</span><span>${qf(rnd(durQty(t,e),2))} ${esc(t.unit)}</span></div>`:`
   <div><div class="row"><b>Quantity</b><span class="seg">${[['qty','Direct'],['dims','Dimension sheet'],['tk','Takeoff']].map(([v,l])=>`<button data-act="src" data-v="${v}" aria-pressed="${t.src===v}">${l}</button>`).join('')}</span></div></div>
   ${t.src==='qty'?`<label class="f">Quantity<input data-f="qty" inputmode="decimal" value="${esc(t.qty)}"></label>`
   :t.src==='dims'?`<div class="scroll"><table class="mt"><thead><tr><th>Times</th><th>Length</th><th>Width</th><th>Height</th><th>Deduct</th><th>Note</th><th class="num">Result</th><th></th></tr></thead><tbody>${t.dims.map((d,i)=>`<tr>${['t','l','w','h'].map(k=>`<td><input data-f="dim.${i}.${k}" inputmode="decimal" value="${esc(d[k])}" style="width:74px"></td>`).join('')}<td><input type="checkbox" data-f="dim.${i}.ded" ${d.ded?'checked':''} style="width:auto;min-height:auto"></td><td><input data-f="dim.${i}.note" value="${esc(d.note||'')}"></td><td class="num" id="dv${i}">${qf(rnd(dimV(d),3))}</td><td><button class="btn ic dng" data-act="dimdel" data-n="${i}" aria-label="Remove line">×</button></td></tr>`).join('')}</tbody></table></div>
    <div class="row"><button class="btn sm" data-act="dimadd">Add dimension line</button><span class="mut" style="font-size:13px">Blank fields count as 1. Tick Deduct for openings.</span></div>`
   :`<div>${e.takeoffs.length?e.takeoffs.map(m=>`<label class="row" style="padding:4px 0"><input type="checkbox" data-tk="${m.id}" ${t.tk.includes(m.id)?'checked':''} style="width:auto;min-height:auto"><span class="grow">${esc(m.name)} <span class="mut">· ${esc(m.file)} p${m.page}</span></span><b>${qf(rnd(tkQty(m,e),3))} ${tkUnit(m)}</b></label>`).join(''):'<div class="empty">No takeoff measurements yet. Measure on the Takeoff tab, then link them here.</div>'}</div>`}
+  `}
   <div class="row"><b>Pricing</b><span class="seg"><button data-act="pm" data-v="asm" aria-pressed="${pm==='asm'}">Rate build-up</button><button data-act="pm" data-v="man" aria-pressed="${pm==='man'}">Manual rate</button></span></div>
   ${pm==='asm'?`<select data-f="asm" data-re="1">${asmOpts()}</select>${t.asm&&AM[t.asm]?`<div class="scroll"><table class="mt"><thead><tr><th>Resource</th><th class="num">Qty</th><th class="num">Waste</th><th class="num">Unit rate</th><th class="num">Cost</th></tr></thead><tbody>${AM[t.asm].lines.map(l=>{const r=RM[l.rid];if(!r)return '';const cost=num(r.rate)*(1+num(e.adj[r.type])/100)*num(l.q)*(1+num(l.w)/100);return `<tr><td><span class="chip">${r.type}</span> ${esc(r.name)}</td><td class="num">${qf(l.q)} ${esc(r.unit)}</td><td class="num">${qf(l.w)}%</td><td class="num">${money(r.rate)}</td><td class="num">${money(cost)}</td></tr>`}).join('')}</tbody></table></div><div class="mut" style="font-size:13px">Edit this build-up in the Cost library — every item using it re-prices.</div>`:''}`
   :`<div class="g2"><label class="f">All-in unit rate (J$)<input data-f="rate" inputmode="decimal" value="${esc(t.rate)}"></label></div><div><div class="mut" style="font-size:13px;margin-bottom:4px">Cost split (%) — drives the labour/materials/plant/subcontract analysis</div><div class="g2">${K4.map(k=>`<label class="f">${TY[k]}<input data-f="split.${k}" inputmode="decimal" value="${esc(t.split[k])}"></label>`).join('')}</div></div>`}
@@ -460,11 +469,11 @@ function editItem(sid,iid){const e=est(),s=e.sections.find(x=>x.id===sid),orig=s
  const live=()=>{const tt=pm==='man'?{...t,asm:null}:t;const q=itemQty(tt,e),r=itemRate(tt,e);const fo=$('#ieFoot');if(fo)fo.innerHTML=`<span>${qf(rnd(q,3))} ${esc(t.unit)} × ${J(r.T,2)}</span><span>= ${J(q*r.T,2)}</span>`;t.dims.forEach((d,i)=>{const n=$('#dv'+i);if(n)n.textContent=qf(rnd(dimV(d),3))})};
  openModal('Item',``,m=>{const draw=()=>{m.body.innerHTML=body();live()};
   m.body.addEventListener('input',ev=>{const f=ev.target.dataset.f;if(ev.target.dataset.tk){const id=ev.target.dataset.tk;t.tk=ev.target.checked?[...t.tk,id]:t.tk.filter(x=>x!==id);live();return}if(!f)return;
-   const v=ev.target.type==='checkbox'?ev.target.checked:ev.target.value;const p=f.split('.');
+   const v=ev.target.type==='checkbox'?ev.target.checked:ev.target.value;const p=f.split('.');if(f==='unit'){t.unit=v;live();return}
    if(p[0]==='dim')t.dims[+p[1]][p[2]]=v;else if(p[0]==='split')t.split[p[1]]=v;else t[f]=v;if(ev.target.dataset.re)draw();else live()});
   m.body.addEventListener('click',ev=>{const b=ev.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
    if(a==='src'){t.src=b.dataset.v;if(t.src==='dims'&&!t.dims.length)t.dims.push({t:1,l:'',w:'',h:'',ded:false,note:''});draw()}
-   else if(a==='pm'){pm=b.dataset.v;draw()}else if(a==='dimadd'){t.dims.push({t:1,l:'',w:'',h:'',ded:false,note:''});draw()}else if(a==='dimdel'){t.dims.splice(+b.dataset.n,1);draw()}});
+   else if(a==='pm'){pm=b.dataset.v;draw()}else if(a==='kind'){t.kind=b.dataset.v;if(t.kind){pm='man';if(!t.unit)t.unit='sum'}draw()}else if(a==='dimadd'){t.dims.push({t:1,l:'',w:'',h:'',ded:false,note:''});draw()}else if(a==='dimdel'){t.dims.splice(+b.dataset.n,1);draw()}});
   draw()},[{label:'Save item',primary:true,fn:()=>{if(pm==='man')t.asm=null;else if(!t.asm){toast('Choose a build-up or switch to manual rate');return false}
    if(t.src==='qty')t.qty=num(t.qty);mut(()=>Object.assign(orig,t))}}],true)}
 
@@ -530,16 +539,23 @@ function sumOut(e){const c=calc(e),qs=e.mode==='qs',t=c.direct||1;
   <h3 style="font-size:24px;margin:26px 0 8px">General summary</h3>
   <div class="scroll"><table class="gs"><thead><tr><th>Section</th><th class="num">Amount (J$)</th><th class="num">%</th></tr></thead><tbody>
   ${c.secs.map(so=>`<tr><td>${esc(so.s.name)}</td><td class="num">${money(so.amt)}</td><td class="num">${(so.amt/(c.direct||1)*100).toFixed(1)}</td></tr>`).join('')}
-  <tr class="sub"><td>Net measured work</td><td class="num">${money(c.direct)}</td><td></td></tr>
-  ${[['prel','Preliminaries'],['oh','Overheads'],['prof','Profit'],['cont','Contingency'],['bond','Bonds & insurance']].filter(([k])=>num(e.mk[k])).map(([k,l])=>`<tr><td>${l} (${num(e.mk[k])}%)</td><td class="num">${money(c[k])}</td><td></td></tr>`).join('')}
+  <tr class="sub"><td>Net measured work${c.ps?' (excl. provisional & PC sums)':''}</td><td class="num">${money(c.direct)}</td><td></td></tr>
+  ${[['prel','Preliminaries'],['oh','Overheads'],['prof','Profit']].filter(([k])=>num(e.mk[k])).map(([k,l])=>`<tr><td>${l} (${num(e.mk[k])}%)</td><td class="num">${money(c[k])}</td><td></td></tr>`).join('')}
+  ${c.ps?`<tr><td>Provisional & PC sums (no OH&P)</td><td class="num">${money(c.ps)}</td><td></td></tr>`:''}
+  ${[['cont','Contingency'],['bond','Bonds & insurance']].filter(([k])=>num(e.mk[k])).map(([k,l])=>`<tr><td>${l} (${num(e.mk[k])}%)</td><td class="num">${money(c[k])}</td><td></td></tr>`).join('')}
   <tr class="sub"><td>Total excluding GCT</td><td class="num">${money(c.sub)}</td><td></td></tr><tr><td>GCT (${num(e.mk.gct)}%)</td><td class="num">${money(c.gct)}</td><td></td></tr>
   <tr class="tot"><td>${qs?'Estimated contract sum':'Tender sum'}</td><td class="num">${money(c.total)}</td><td></td></tr></tbody></table></div>
-  <h3 style="font-size:24px;margin:26px 0 4px">Biggest cost items</h3><div class="bars">${top.map(x=>`<div class="br"><span>${esc(x.s.name)} · ${esc(x.it.desc)}</span><b class="num">${J(x.amt)}</b><span class="bt"><i style="width:${x.amt/mx*100}%"></i></span></div>`).join('')||'<p class="mut">No priced items yet.</p>'}</div>`}
+  ${cashFlow(e,c)}<h3 style="font-size:24px;margin:26px 0 4px">Biggest cost items</h3><div class="bars">${top.map(x=>`<div class="br"><span>${esc(x.s.name)} · ${esc(x.it.desc)}</span><b class="num">${J(x.amt)}</b><span class="bt"><i style="width:${x.amt/mx*100}%"></i></span></div>`).join('')||'<p class="mut">No priced items yet.</p>'}</div>`}
+function cashFlow(e,c){const w=num(e.dur);if(!w||!c.total)return `<div class="box" style="margin-top:22px"><h3>Cash-flow forecast</h3><p class="mut" style="margin:0">Enter the contract duration in Project details to see the month-by-month spend.</p></div>`;
+ const n=Math.max(1,Math.ceil(w/4.333)),F=t=>t*t*(3-2*t),rows=[];let prev=0;
+ for(let i=1;i<=n;i++){const cu=F(i/n),amt=(cu-prev)*c.total;rows.push({i,amt,cu});prev=cu}const mx=Math.max(...rows.map(r=>r.amt));
+ return `<h3 style="font-size:24px;margin:26px 0 4px">Cash-flow forecast</h3><p class="mut" style="font-size:13px;margin:0 0 6px">Typical S-curve over ${n} month${n>1?'s':''} (${qf(w)} weeks), incl. GCT. Use it to plan budget releases and check claims against expected progress.</p>
+  <div class="bars">${rows.map(r=>`<div class="br"><span>Month ${r.i} <span class="mut">· ${Math.round(r.cu*100)}% cumulative</span></span><b class="num">${J(r.amt)}</b><span class="bt"><i style="width:${r.amt/mx*100}%"></i></span></div>`).join('')}</div>`}
 function vSum(e){const qs=e.mode==='qs';
  return `<div class="tool"><button class="btn pri" data-act="export">Export</button><button class="btn" data-act="saverev">Save revision</button><button class="btn" data-act="freeze">Freeze pricing</button><span class="grow"></span><span class="mut" style="font-size:13px">Rates use your cost library live until you freeze them.</span></div>
  <section class="band sumgrid"><div id="sumOut">${sumOut(e)}</div><div>
   <div class="box"><h3>Project</h3><div class="g2"><label class="f">Estimate name<input data-k="est" data-f="name" data-fk="en" value="${esc(e.name)}"></label><label class="f">Client<input data-k="est" data-f="client" data-fk="ec" value="${esc(e.client)}"></label><label class="f">Location<input data-k="est" data-f="loc" data-fk="el" value="${esc(e.loc)}"></label><label class="f">Date<input type="date" data-k="est" data-f="date" data-fk="ed" value="${esc(e.date)}"></label>
-  <label class="f">Gross floor area (m²)<input data-k="est" data-f="gfa" data-fk="eg" inputmode="decimal" value="${esc(e.gfa||'')}"></label><label class="f">Mode<select data-k="est" data-f="mode" data-fk="em"><option value="contractor" ${qs?'':'selected'}>Contractor bid</option><option value="qs" ${qs?'selected':''}>QS pre-tender</option></select></label></div></div>
+  <label class="f">Gross floor area (m²)<input data-k="est" data-f="gfa" data-fk="eg" inputmode="decimal" value="${esc(e.gfa||'')}"></label><label class="f">Contract duration (weeks)<input data-k="est" data-f="dur" data-fk="edur" inputmode="decimal" value="${esc(e.dur||'')}" placeholder="e.g. 12"></label><label class="f">Mode<select data-k="est" data-f="mode" data-fk="em"><option value="contractor" ${qs?'':'selected'}>Contractor bid</option><option value="qs" ${qs?'selected':''}>QS pre-tender</option></select></label></div></div>
   <div class="box"><h3>Markups</h3><div class="mk">${[['prel','Preliminaries %'],['oh','Overheads %'],['prof','Profit %'],['cont','Contingency %'],['bond','Bonds & insurance %'],['gct','GCT %']].map(([k,l])=>`<label class="f">${l}<input data-k="mk" data-f="${k}" data-fk="mk${k}" inputmode="decimal" value="${esc(e.mk[k])}"></label>`).join('')}</div><p class="mut" style="font-size:13px;margin:8px 0 0">Each markup compounds on the running total; GCT applies last.</p></div>
   <div class="box"><h3>What-if prices</h3><p class="mut" style="font-size:13px;margin:0 0 6px">Move a cost type up or down to test price swings across every rate.</p>${K4.map(k=>`<div class="sl"><span>${TY[k]}</span><input type="range" min="-30" max="50" step="1" data-k="adj" data-f="${k}" value="${num(e.adj[k])}" aria-label="${TY[k]} adjustment"><b class="num" id="adj${k}">${num(e.adj[k])>0?'+':''}${num(e.adj[k])}%</b></div>`).join('')}<button class="btn sm" data-act="adjreset">Reset to 0%</button></div>
   <div class="box"><h3>Revisions</h3>${e.revs.length?`<table class="gs"><tbody>${e.revs.map((r,i)=>{const p=e.revs[i-1];return `<tr><td>${esc(r.label)}<div class="mut" style="font-size:12px">${dstr(r.at)}</div></td><td class="num">${J(r.total)}${p?`<div style="font-size:12px" class="${r.total>p.total?'unp':'mut'}">${r.total>=p.total?'+':''}${J(r.total-p.total)}</div>`:''}</td><td><button class="btn ic dng" data-act="revdel" data-n="${i}" aria-label="Delete revision">×</button></td></tr>`}).join('')}<tr><td>Now</td><td class="num">${J(calc(e).total)}</td><td></td></tr></tbody></table>`:'<p class="mut">Save a revision before tender changes to track how the price moves.</p>'}</div>
@@ -635,6 +651,23 @@ function matchRows(e,rows){const items=calc(e).items.map(x=>x.it);const used=new
   if(bi<0||bs<.45){un++;continue}used.add(bi);p=bi+1;const id=items[bi].id;out.rates[id]=rnd(rate,2);if(r.qty!=null)out.qtys[id]=r.qty;if(r.amount!=null)out.amounts[id]=r.amount}
  out.unmatched=un;out.n=Object.keys(out.rates).length;return out}
 
+/* ---------- RESOURCE SCHEDULE ---------- */
+function resSched(e){const c=calc(e),agg={};let manual=0,manN=0;
+ for(const x of c.items){const it=x.it;if(it.kind==='ps'||it.kind==='pc')continue;const a=it.asm&&AM[it.asm];
+  if(!a){if(x.amt){manual+=x.amt;manN++}continue}
+  for(const l of a.lines){const r=RM[l.rid];if(!r)continue;const q=x.q*num(l.q)*(1+num(l.w)/100),cost=q*num(r.rate)*(1+num(e.adj[r.type])/100);
+   const g=agg[r.id]||(agg[r.id]={r,q:0,cost:0,uses:new Set()});g.q+=q;g.cost+=cost;g.uses.add(it.id)}}
+ const rows=Object.values(agg).filter(g=>g.q>1e-9).sort((a,b)=>K4.indexOf(a.r.type)-K4.indexOf(b.r.type)||b.cost-a.cost);return{rows,manual,manN,c}}
+function vRS(e){const{rows,manual,manN,c}=resSched(e);const tot=rows.reduce((a,g)=>a+g.cost,0)||1,byT={};rows.forEach(g=>byT[g.r.type]=(byT[g.r.type]||0)+g.cost);
+ const lab=rows.filter(g=>g.r.type==='L'&&/^hr$/i.test(g.r.unit)).reduce((a,g)=>a+g.q,0);
+ return `<div class="tool"><button class="btn pri" data-act="rsexport">Download schedule (.xlsx)</button><span class="grow"></span><span class="mut" style="font-size:13px">Quantities include waste allowances. Copy this list to suppliers for quotes.</span></div>
+ <section class="band"><h2 style="font-size:clamp(28px,4vw,40px)">Resource schedule</h2><p class="mut" style="max-width:72ch">Everything this estimate needs, totalled from the rate build-ups: materials to order, labour hours to plan, plant to book.${lab?` About <b>${qf(Math.round(lab/8))} worker-days</b> of labour in total.`:''}</p>
+ <div class="kpis">${K4.map(k=>`<div class="kpi"><b>${J(byT[k]||0)}</b><span>${TY[k]} · ${Math.round((byT[k]||0)/tot*100)}%</span></div>`).join('')}</div>
+ ${manual?`<p class="mut" style="font-size:13px;margin-top:14px">${manN} item${manN>1?'s':''} priced with manual rates (${J(manual)}) aren't broken into resources — give them a rate build-up to include them here.</p>`:''}
+ ${rows.length?K4.filter(k=>byT[k]).map(k=>`<h3 style="font-size:24px;margin:24px 0 6px">${TY[k]}</h3><div class="scroll"><table class="gs"><thead><tr><th>Code</th><th>Resource</th><th class="num">Quantity</th><th>Unit</th><th class="num">Rate</th><th class="num">Cost (J$)</th><th class="num">Items</th></tr></thead><tbody>
+  ${rows.filter(g=>g.r.type===k).map(g=>`<tr><td>${esc(g.r.code)}</td><td>${esc(g.r.name)}</td><td class="num"><b>${qf(rnd(g.q,g.q<10?2:0))}</b></td><td>${esc(g.r.unit)}</td><td class="num">${money(g.r.rate)}</td><td class="num">${money(g.cost)}</td><td class="num">${g.uses.size}</td></tr>`).join('')}</tbody></table></div>`).join('')
+  :`<div class="empty" style="margin-top:16px">No items priced from rate build-ups yet. Add quantities to items that use a build-up and the schedule fills in.</div>`}</section>`}
+
 /* ---------- LIBRARY ---------- */
 function vLib(){const used={};Object.values(ESTS).forEach(e=>e.sections.forEach(s=>s.items.forEach(it=>{if(it.asm)used[it.asm]=(used[it.asm]||0)+1})));
  const tabs=`<div class="tool"><span class="seg"><button data-act="libtab" data-v="res" aria-pressed="${LIBTAB==='res'}">Resources (${LIB.resources.length})</button><button data-act="libtab" data-v="asm" aria-pressed="${LIBTAB==='asm'}">Rate build-ups (${LIB.assemblies.length})</button><button data-act="libtab" data-v="bank" aria-pressed="${LIBTAB==='bank'}">Rate bank (${BANK.length})</button></span>
@@ -676,7 +709,8 @@ const fname=(e,ext)=>(e.name||'estimate').replace(/[^\p{L}\p{N} _.-]/gu,'').trim
 function bqAOA(e,c){const rows=[[e.name],['Client',e.client||''],['Location',e.loc||''],['Date',e.date],['Prepared as',e.mode==='qs'?'QS pre-tender estimate':'Contractor bid'],[],['Item','Description','Qty','Unit','Rate (J$)','Amount (J$)']];
  for(const so of c.secs){rows.push(['',so.s.name.toUpperCase()]);for(const r of so.rows){if(r.hd)rows.push([r.it.ref||'',r.it.desc]);else rows.push([r.it.ref||'',r.it.desc,rnd(r.q,3),r.it.unit,rnd(r.r.T,2),rnd(r.amt,2)])}rows.push(['','Total carried to summary','','','',rnd(so.amt,2)],[])}return rows}
 function sumAOA(e,c){const r=[['GENERAL SUMMARY'],[],['Section','Amount (J$)']];c.secs.forEach(so=>r.push([so.s.name,rnd(so.amt,2)]));r.push(['Net measured work',rnd(c.direct,2)]);
- [['prel','Preliminaries'],['oh','Overheads'],['prof','Profit'],['cont','Contingency'],['bond','Bonds & insurance']].forEach(([k,l])=>{if(num(e.mk[k]))r.push([`${l} ${num(e.mk[k])}%`,rnd(c[k],2)])});
+ [['prel','Preliminaries'],['oh','Overheads'],['prof','Profit']].forEach(([k,l])=>{if(num(e.mk[k]))r.push([`${l} ${num(e.mk[k])}%`,rnd(c[k],2)])});if(c.ps)r.push(['Provisional & PC sums',rnd(c.ps,2)]);
+ [['cont','Contingency'],['bond','Bonds & insurance']].forEach(([k,l])=>{if(num(e.mk[k]))r.push([`${l} ${num(e.mk[k])}%`,rnd(c[k],2)])});
  r.push(['Total excluding GCT',rnd(c.sub,2)],[`GCT ${num(e.mk.gct)}%`,rnd(c.gct,2)],[e.mode==='qs'?'Estimated contract sum':'Tender sum',rnd(c.total,2)],[],['Cost analysis'],...K4.map(k=>[TY[k],rnd(c[k],2)]));if(e.gfa)r.push(['Cost per m² GFA',rnd(c.total/e.gfa,2)]);return r}
 function buAOA(e){const u=[...new Set(e.sections.flatMap(s=>s.items.map(i=>i.asm)).filter(x=>x&&AM[x]))];const r=[['RATE BUILD-UPS'],[]];
  u.forEach(id=>{const a=AM[id],ac=asmCost(a,e.adj);r.push([a.code,a.name,'per '+a.unit],['','Resource','Qty','Unit','Waste %','Rate','Cost']);a.lines.forEach(l=>{const x=RM[l.rid];if(x)r.push(['',x.name,l.q,x.unit,l.w,x.rate,rnd(num(x.rate)*(1+num(e.adj[x.type])/100)*num(l.q)*(1+num(l.w)/100),2)])});r.push(['','Unit rate','','','','',rnd(ac.T,2)],[])});return r}
@@ -686,7 +720,7 @@ function tdAOA(e,c){const U=(1+num(e.mk.oh)/100)*(1+num(e.mk.prof)/100);const r=
 const sheet=(aoa,w)=>{const s=XLSX.utils.aoa_to_sheet(aoa);s['!cols']=w.map(x=>({wch:x}));return s};
 function exportXLSX(e){if(!window.XLSX){toast('Spreadsheet writer still loading');return}const c=calc(e),wb=XLSX.utils.book_new();
  XLSX.utils.book_append_sheet(wb,sheet(sumAOA(e,c),[38,18]),'Summary');XLSX.utils.book_append_sheet(wb,sheet(bqAOA(e,c),[8,60,12,8,14,16]),'Bill of quantities');
- XLSX.utils.book_append_sheet(wb,sheet(buAOA(e),[8,44,10,8,9,12,14]),'Rate build-ups');if(e.tenders.length)XLSX.utils.book_append_sheet(wb,sheet(tdAOA(e,c),[8,50,10,8,16,...e.tenders.flatMap(()=>[14,8])]),'Tender comparison');
+ XLSX.utils.book_append_sheet(wb,sheet(buAOA(e),[8,44,10,8,9,12,14]),'Rate build-ups');{const{rows}=resSched(e);const aoa=[['RESOURCE SCHEDULE'],[],['Type','Code','Resource','Quantity','Unit','Rate (J$)','Cost (J$)']];rows.forEach(g=>aoa.push([TY[g.r.type],g.r.code,g.r.name,rnd(g.q,2),g.r.unit,num(g.r.rate),rnd(g.cost,2)]));XLSX.utils.book_append_sheet(wb,sheet(aoa,[12,8,44,12,8,12,14]),'Resources')}if(e.tenders.length)XLSX.utils.book_append_sheet(wb,sheet(tdAOA(e,c),[8,50,10,8,16,...e.tenders.flatMap(()=>[14,8])]),'Tender comparison');
  dl(fname(e,'xlsx'),XLSX.write(wb,{bookType:'xlsx',type:'array'}))}
 const csvOf=aoa=>aoa.map(r=>r.map(v=>{const s=String(v??'');return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s}).join(',')).join('\n');
 function reportHTML(e){const c=calc(e);const T=(rows)=>rows.map(r=>`<tr>${r.map((v,i)=>`<td${typeof v==='number'?' class="n"':''}>${typeof v==='number'?money(v,i===2?3:2).replace(/\.000$/,''):esc(v)}</td>`).join('')}</tr>`).join('');
@@ -738,7 +772,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-act]');i
  switch(a){
  case'view':VIEW=d.v;FILTER='';if(VIEW==='home'||VIEW==='lib')TK.pts=[];render();window.scrollTo(0,0);break;
  case'newest':askBox('New estimate',[{k:'name',label:'Project name',v:''},{k:'client',label:'Client',v:''},{k:'loc',label:'Location / parish',v:''},{k:'mode',label:'Prepared as',type:'select',v:'contractor',opts:[['contractor','Contractor — pricing a bid'],['qs','QS / client — pre-tender estimate']]},{k:'gfa',label:'Gross floor area m² (optional)',type:'number',v:''},{k:'tpl',label:'Start from',type:'select',v:'blank',opts:Object.entries(TEMPLATES).map(([k,t])=>[k,t.label])}],v=>{
-  if(!v.name.trim()){toast('Give the project a name');return false}const n=newEst({name:v.name.trim(),client:v.client,loc:v.loc,mode:v.mode,gfa:num(v.gfa)});n.sections=fromTemplate(v.tpl);ESTS[n.id]=n;saveEst(n);CUR=n.id;VIEW='ws';render()},'Create');break;
+  if(!v.name.trim()){toast('Give the project a name');return false}const n=newEst({name:v.name.trim(),client:v.client,loc:v.loc,mode:v.mode,gfa:num(v.gfa)});n.sections=fromTemplate(v.tpl);if(v.tpl!=='blank'){n.mk.prel=0;n.dur=v.tpl==='newbuild'?26:12}ESTS[n.id]=n;saveEst(n);CUR=n.id;VIEW='ws';render()},'Create');break;
  case'open':CUR=d.id;VIEW='ws';FILTER='';TK.pts=[];render();window.scrollTo(0,0);break;
  case'dupest':{const o=ESTS[d.id],n=clone(o);n.id=uid();n.name=o.name+' (copy)';n.sample=false;n.created=Date.now();n.revs=[];ESTS[n.id]=n;saveEst(n);render();toast('Duplicated');break}
  case'delest':confirmBox(`Delete “${ESTS[d.id].name}”? This removes it from every device.`,'Delete estimate',()=>{delete ESTS[d.id];LS.del('e.'+d.id);LIB.del=[...(LIB.del||[]),d.id].slice(-500);saveLib();writeIndex();cloud('e_'+d.id,null);if(CUR===d.id)CUR=null;render()});break;
@@ -754,7 +788,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-act]');i
  case'itemedit':editItem(d.s,d.i);break;
  case'itemdel':mut(()=>{const s=sec();s.items=s.items.filter(i=>i.id!==d.i)});break;
  case'itemmv':mut(()=>{const s=sec(),i=s.items.findIndex(x=>x.id===d.i),j=i+ +d.d;if(j<0||j>=s.items.length)return;[s.items[i],s.items[j]]=[s.items[j],s.items[i]]});break;
- case'addtpl':askBox('Add standard bills',[{k:'tpl',label:'Template',type:'select',v:'repair',opts:Object.entries(TEMPLATES).filter(([k])=>k!=='blank').map(([k,t])=>[k,t.label])}],v=>{const secs=fromTemplate(v.tpl);mut(e=>e.sections.push(...secs));toast(`Added ${secs.length} bills — fill in the quantities`)},'Add bills');break;
+ case'addtpl':askBox('Add standard bills',[{k:'tpl',label:'Template',type:'select',v:'repair',opts:Object.entries(TEMPLATES).filter(([k])=>k!=='blank').map(([k,t])=>[k,t.label])}],v=>{const secs=fromTemplate(v.tpl);mut(e=>{e.sections.push(...secs);if(num(e.mk.prel)){e.mk.prel=0}if(!num(e.dur))e.dur=v.tpl==='newbuild'?26:12});toast(`Added ${secs.length} bills. Preliminaries are now priced item by item (the prelims % is set to 0) — set the contract duration on the Summary tab.`)},'Add bills');break;
  case'importbq':importSheet('Import bill of quantities',rows=>importBQ(rows));break;
  case'autoprice':autoPrice();break;
  case'ai':aiAssist();break;
@@ -779,6 +813,8 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-act]');i
  case'biddel':confirmBox('Remove this '+(e.mode==='qs'?'tender':'quote')+'?','Remove',()=>mut(e=>e.tenders=e.tenders.filter(b=>b.id!==d.b)));break;
  case'tdexport':if(!window.XLSX)break;{const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,sheet(tdAOA(e,calc(e)),[8,50,10,8,16,...e.tenders.flatMap(()=>[14,8])]),'Comparison');dl(fname(e,'xlsx').replace('.xlsx',' tender comparison.xlsx'),XLSX.write(wb,{bookType:'xlsx',type:'array'}))}break;
  case'libtab':LIBTAB=d.v;FILTER='';render();break;
+ case'rsexport':{if(!window.XLSX){toast('Spreadsheet writer still loading');break}const{rows}=resSched(e);const aoa=[['RESOURCE SCHEDULE — '+e.name],[],['Type','Code','Resource','Quantity','Unit','Rate (J$)','Cost (J$)']];rows.forEach(g=>aoa.push([TY[g.r.type],g.r.code,g.r.name,rnd(g.q,2),g.r.unit,num(g.r.rate),rnd(g.cost,2)]));
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,sheet(aoa,[12,8,44,12,8,12,14]),'Resources');dl(fname(e,'xlsx').replace('.xlsx',' resources.xlsx'),XLSX.write(wb,{bookType:'xlsx',type:'array'}));break}
  case'acct':acctModal();break;
  case'bankview':bankView(d.s,d.i);break;
  case'bankimport':importSheet('Import priced rates',rows=>{setTimeout(()=>bankMeta('About these rates',{date:today()},x=>{const n=bankAddRows(rows,x);toast(n?`Added ${n} rates to the bank`:'No priced rows found — check the Rate or Amount column');render()}),60)});break;
@@ -800,7 +836,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-act]');i
 main.addEventListener('change',ev=>{const n=ev.target,d=n.dataset,k=d.k,e=est();if(!k||k==='filter'||k==='adj')return;const v=n.value;
  if(k==='sec')mut(e=>{const s=e.sections.find(x=>x.id===d.s);s.name=v});
  else if(k==='it')mut(e=>{const s=e.sections.find(x=>x.id===d.s),it=s.items.find(x=>x.id===d.i);if(d.f==='qty'||d.f==='rate')it[d.f]=num(v);else it[d.f]=v});
- else if(k==='est')mut(e=>{if(d.f==='gfa')e.gfa=num(v);else if(d.f==='mode'){e.mode=v}else e[d.f]=v});
+ else if(k==='est')mut(e=>{if(d.f==='gfa')e.gfa=num(v);else if(d.f==='dur')e.dur=Math.max(0,num(v));else if(d.f==='mode'){e.mode=v}else e[d.f]=v});
  else if(k==='mk')mut(e=>e.mk[d.f]=num(v));
  else if(k==='thr')mut(e=>e.thr=Math.max(1,num(v)));
  else if(k==='bid')mut(e=>{const b=e.tenders.find(x=>x.id===d.b);if(v==='')delete b.rates[d.i];else b.rates[d.i]=num(v)});
@@ -828,7 +864,7 @@ document.addEventListener('keydown',ev=>{if(!$('#modal').hidden)return;const inF
 let RW;window.addEventListener('resize',()=>{clearTimeout(RW);RW=setTimeout(()=>{if(VIEW==='tk'&&TK.zoom===0)render()},200)});
 
 /* ---------- self-update (hosted copy checks for a newer version) ---------- */
-const APPVER='20261206175522';let UPD=null;
+const APPVER='20261206180207';let UPD=null;
 async function checkUpdate(){if(!STANDALONE||!/^https?:$/.test(location.protocol)||UPD)return;
  try{const r=await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(new RegExp('const APP'+'VER=.([0-9]+).'));
   if(m&&m[1]!==APPVER&&m[1]!=='dev'){UPD=m[1];if(document.hidden){location.replace(location.pathname+'?v='+UPD);return}
@@ -844,7 +880,7 @@ function doRender(){const a=document.activeElement,fk=a&&a.dataset?a.dataset.fk:
  const sx=window.scrollX,sy=window.scrollY,e=est();if(!['home','lib'].includes(VIEW)&&!e)VIEW='home';
  const tw=$('#tkWrap'),ts=tw?[tw.scrollLeft,tw.scrollTop]:null;
  $('#nav').innerHTML=navHTML(e);
- try{main.innerHTML=VIEW==='home'?vHome():VIEW==='lib'?vLib():VIEW==='ws'?vWS(e):VIEW==='tk'?vTK(e):VIEW==='sum'?vSum(e):vTD(e)}catch(err){console.error(err);main.innerHTML=`<section class="band"><h2>Something went wrong drawing this view.</h2><p class="mut">${esc(err&&err.message)}</p><button class="btn" data-act="view" data-v="home">Back to estimates</button></section>`}
+ try{main.innerHTML=VIEW==='home'?vHome():VIEW==='lib'?vLib():VIEW==='ws'?vWS(e):VIEW==='tk'?vTK(e):VIEW==='sum'?vSum(e):VIEW==='rs'?vRS(e):vTD(e)}catch(err){console.error(err);main.innerHTML=`<section class="band"><h2>Something went wrong drawing this view.</h2><p class="mut">${esc(err&&err.message)}</p><button class="btn" data-act="view" data-v="home">Back to estimates</button></section>`}
  if(VIEW==='tk'){tkPaint().then(()=>{const w=$('#tkWrap');if(w&&ts){w.scrollLeft=ts[0];w.scrollTop=ts[1]}})}
  if(fk){const n=main.querySelector(`[data-fk="${CSS.escape(fk)}"]`);if(n){n.focus({preventScroll:true});if(sel)try{n.setSelectionRange(...sel)}catch{}}}
  window.scrollTo(sx,sy);LS.set('view',{VIEW,CUR})}
