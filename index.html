@@ -300,12 +300,12 @@ const TEMPLATES={
  blank:{label:'Blank estimate',bills:[]},
  repair:{label:'School repair & renovation (GOJ bills)',bills:[['Bill 1 — Preliminaries',[['A20',3],['A21',3],['A22',3],['A23',1],['A25',3],['A27',12],['A26',4]]],
   ['Bill 2 — Demolitions & removals',['A28','A29','A30','A31','A32','A33','A72']],['Bill 3 — Concrete & masonry repairs',['A04','A06','A07','A39','A08']],
-  ['Bill 4 — Roof repairs',['A13','A43','A12','A40','A41','A42']],['Bill 5 — Finishes',['A49','A50','A10','A11','A14','A47']],['Bill 6 — Doors & windows',['A51','A52','A53','A46']],
+  ['Bill 4 — Roof repairs',['A13','A43','A12','A40','A41','A42']],['Bill 5 — Doors & windows',['A51','A52','A53','A46']],['Bill 6 — Finishes',['A49','A50','A10','A11','A14','A47']],
   ['Bill 7 — Plumbing',['A54','A55','A57','A58','A59']],['Bill 8 — Electrical',['A61','A62','A63','A64']],['Bill 9 — Provisional sums',[]]]},
  newbuild:{label:'New building (GOJ bills)',bills:[['Bill 1 — Preliminaries',[['A20',6],['A21',6],['A22',6],['A23',1],['A24',0],['A25',6],['A27',26],['A26',8]]],
   ['Bill 2 — Site works',['A28','A01','A18','A03','A16','A15','A37']],['Bill 3 — Substructure',['A04','A06','A07','A38']],['Bill 4 — Frame & slabs',['A05','A04','A06','A07','A34','A35']],
-  ['Bill 5 — Walling',['A08','A09']],['Bill 6 — Roofing',['A13','A43','A12','A40','A41','A42']],['Bill 7 — Finishes',['A10','A11','A36','A14','A45','A47']],
-  ['Bill 8 — Doors & windows',['A51','A52','A53','A19']],['Bill 9 — Plumbing & drainage',['A54','A55','A56','A57','A58','A59','A60']],['Bill 10 — Electrical',['A61','A62','A63','A64','A71']],
+  ['Bill 5 — Walling',['A08','A09']],['Bill 6 — Roofing',['A13','A43','A12','A40','A41','A42']],['Bill 7 — Doors & windows',['A51','A52','A53','A19']],
+  ['Bill 8 — Finishes',['A10','A11','A36','A14','A45','A47']],['Bill 9 — Plumbing & drainage',['A54','A55','A56','A57','A58','A59','A60']],['Bill 10 — Electrical',['A61','A62','A63','A64','A71']],
   ['Bill 11 — External works',['A66','A65','A67','A68','A69','A70']],['Bill 12 — Provisional sums',[]]]}};
 // Preliminaries are priced as lump sums (contractors don't break them out by duration): fixed amount, qty 1 Item.
 function toLump(it,q,e){const a=it.asm&&AM[it.asm];const r=a?asmCost(a,(e&&e.adj)||{}):itemRate(it,e);const tot=rnd(r.T*q,2);
@@ -313,6 +313,57 @@ function toLump(it,q,e){const a=it.asm&&AM[it.asm];const r=a?asmCost(a,(e&&e.adj
 // A contingency typed into the bill as an item is moved to the Summary as the general contingency sum
 function moveCont(e){let amt=0,n=0;const c=calc(e);c.items.forEach(x=>{if(/contingenc/i.test(x.it.desc||'')){amt+=x.amt;n++}});if(!n)return 0;
  (e.sections||[]).forEach(s=>{s.items=s.items.filter(it=>!/contingenc/i.test(it.desc||''))});e.mk.contSum=rnd(num(e.mk.contMode==='sum'?e.mk.contSum:0)+amt,2);e.mk.contMode='sum';return n}
+/* ---------- Bill order & merging: lines land in the right bill, in building order, without duplicates ---------- */
+// Building / GOJ sequence. A heading can cover more than one stage ("Concrete & masonry repairs").
+const STAGES=[[1,'Preliminaries',/prelim/],[2,'Demolitions & removals',/demoli|removal|strip(ping)? out|alteration|site clearance/],[3,'Site works & earthworks',/site work|earthwork|excavat|back ?fill|\bfill(ing)?\b|hardcore|site prep/],
+ [4,'Substructure',/substructure|foundation|footing/],[5,'Concrete, frame & slabs',/concrete|frame|slab|column|beam|steel|reinforc|formwork|carpentry(?! *&? *joinery)|stiffener|lintel/],[6,'Walling & masonry',/masonry|block|walling|\bwalls?\b(?!.*finish)/],
+ [7,'Roofing',/roof|zinc|gutter|fascia|purlin|rafter/],[8,'Doors & windows',/doors?|windows?|joinery|louvre|burglar|ironmongery|metalwork/],[9,'Finishes',/finish|plaster|render|rough ?cast|paint|til(e|ing)|ceiling|screed|decorat/],
+ [10,'Plumbing & drainage',/plumb|drain|sanitary|\bwc\b|water closet|basin|sewer|septic|water tank|\bpipe/],[11,'Electrical',/electric|lighting|light fitting|socket|power|wiring|distribution panel/],
+ [12,'External works',/external|fenc|paving|car ?park|walkway|landscap/],[13,'Provisional sums',/provisional|pc sum|prime cost|dayworks?/]];
+const stageSet=t=>{t=String(t||'').toLowerCase();return STAGES.filter(s=>s[2].test(t)).map(s=>s[0])};
+const stageOf=t=>{const s=stageSet(t);return s.length?s[0]:0};
+// Item stage: what the line is (its fingerprint) decides the bill; then its own words; then the heading it came under
+const FPST={block:6,render:9,roughcast:9,paint:9,tile:9,ceiling:9,zinc:7,ply:7,roofframe:7,gutter:7,fascia:7,downpipe:7,concrete:5,steel:5,formwork:5,window:8,door:8,grill:8,fill:3,excav:3,wc:10,basin:10,tank:10,lightpt:11,fitting:11,socket:11,panel:11};
+function itemStage(desc,heading){const h=stageOf(heading);if(h===1||h===13)return h;const d=String(desc||'').toLowerCase();
+ if(/remove|demolish|break out|take down|strip out|cart away/.test(d)&&!/supply|install|new\b/.test(d))return 2;
+ const f=fpOf(d).split('+')[0];if(f&&FPST[f]){const st=FPST[f];if(st===5&&/footing|foundation|stiffener f|isolated/.test(d))return 4;return st}
+ return stageOf(desc)||h||12.5}
+function secStage(s){const st=stageSet(s.name);if(st.length)return st[0];const it=s.items.find(i=>!i.hd&&stageOf(i.desc));return it?stageOf(it.desc):12.5}
+// Fingerprint of what a line is, so "Blockwork 150 mm" and "Construct block walling" are recognised as the same work
+const FP=[['block',/block|walling/],['render',/render|plaster(?!board)/],['roughcast',/rough ?cast/],['paint',/paint|emulsion|enamel/],['tile',/til(e|ing)/],['ceiling',/ceiling/],['zinc',/zinc|roof(ing)? sheet|sheeting/],['ply',/plywood|sheathing/],['roofframe',/rafter|purlin|roof structure|truss/],
+ ['gutter',/gutter/],['fascia',/fascia/],['downpipe',/down ?pipe/],['concrete',/concrete/],['steel',/reinforc|rebar|high.?yield/],['formwork',/formwork|shutter/],['window',/window|louvre/],['door',/\bdoors?\b/],['grill',/burglar|grill/],
+ ['fill',/back ?fill|filling|hardcore/],['excav',/excavat/],['wc',/water closet|\bwc\b/],['basin',/basin|sink/],['tank',/water tank|\btank\b/],['lightpt',/lighting point|light point/],['fitting',/light fitting|\bled\b/],['socket',/socket|outlet/],['panel',/distribution panel|panel ?board/]];
+const EL=[['roofslab',/roof slab|suspended slab|soffit/],['floorslab',/floor slab|ground (floor )?slab|floor/],['slab',/slab/],['column',/column/],['beam',/beam/],['lintel',/lintel/],['footing',/footing|foundation|base/],['stiffener',/stiffener/],['metal',/metal/]];
+function fpOf(d){d=String(d||'').toLowerCase();const m=FP.filter(f=>f[1].test(d)).map(f=>f[0]);if(!m.length)return '';
+ const el=EL.filter(f=>f[1].test(d)).map(f=>f[0]);const fl=[/repair|patch|make good|stitch|crack|re-?paint/.test(d)?'rep':'',/remove|demolish|strip|cart away|break out|take down/.test(d)?'rem':''].filter(Boolean);return [...m,...el,...fl].join('+')}
+const sizesOf=d=>{d=String(d||'').toLowerCase().replace(/,/g,'');const out=new Set();(d.match(/\d+(\.\d+)?\s*[x×]\s*\d+(\.\d+)?/g)||[]).forEach(x=>out.add(x.replace(/\s/g,'').replace('×','x')));(d.match(/\d+(\.\d+)?\s*(mm|ga|gauge|gal|kva|amp|a)\b/g)||[]).forEach(x=>out.add(x.replace(/\s/g,'').replace('gauge','ga')));return out};
+function isDup(a,b){if(!a.desc||!b.desc)return false;if(num(a.qty)&&num(b.qty)&&Math.abs(num(a.qty)-num(b.qty))>1e-6&&String(a.desc).trim().toLowerCase()!==String(b.desc).trim().toLowerCase())return false;if(normU(a.unit)!==normU(b.unit))return false;const sa=sizesOf(a.desc),sb=sizesOf(b.desc);if(sa.size&&sb.size&&![...sa].some(x=>sb.has(x)))return false;
+ const P=d=>{const f=fpOf(d).split('+');return f[0]?[f[0],...f.filter(x=>['roofslab','floorslab','slab','column','beam','lintel','footing','stiffener','metal','rep','rem'].includes(x))].join('+'):''};const fa=P(a.desc),fb=P(b.desc);if(fa&&fa===fb)return true;return bqTextSim(a.desc,b.desc)>=.78}
+const BILLNO=/^bill\s*\d+\s*[—–-]\s*/i;
+function renumber(e){if(!e.sections.some(s=>BILLNO.test(s.name)))return;let n=0;e.sections.forEach(s=>{if(s.alt)return;n++;s.name=`Bill ${n} — `+s.name.replace(BILLNO,'')})}
+function secInsertAt(e,stage){const i=e.sections.findIndex(s=>!s.alt&&secStage(s)>stage);return i<0?e.sections.length:i}
+// Put lines into the bill. groups: [{heading, items:[newItem…]}]. Returns counts.
+function placeLines(e,groups){const r={added:0,merged:0,skipped:0,cont:0,newSecs:0};
+ const make=(st,nm)=>{const s={id:uid(),name:nm||(STAGES.find(x=>x[0]===st)||[0,'Other works'])[1],items:[]};e.sections.splice(secInsertAt(e,st),0,s);r.newSecs++;return s};
+ const target=st=>e.sections.find(x=>!x.alt&&secStage(x)===st)||e.sections.find(x=>!x.alt&&stageSet(x.name).includes(st))||make(st);
+ groups.forEach(g=>{let gs=null;if(g.byHeading){const st=stageOf(g.heading)||12.5;gs=e.sections.find(x=>!x.alt&&x.name.replace(BILLNO,'').toLowerCase()===String(g.heading).replace(BILLNO,'').toLowerCase())||e.sections.find(x=>!x.alt&&secStage(x)===st&&st!==12.5)||make(st,String(g.heading).replace(BILLNO,''))}
+  g.items.forEach(it=>{if(!String(it.desc||'').trim()||it.hd)return;
+  if(/contingenc/i.test(it.desc)){const amt=num(it.qty)*num(it.rate);if(amt){e.mk.contSum=rnd(num(e.mk.contMode==='sum'?e.mk.contSum:0)+amt,2);e.mk.contMode='sum'}r.cont++;return}
+  const ist=gs?0:itemStage(it.desc,g.heading);if(ist===1){const ps=e.sections.find(x=>!x.alt&&secStage(x)===1);if(ps&&ps.items.some(x=>!x.hd)){r.skipped++;return}}
+  const s=gs||target(ist);const hit=s.items.find(x=>!x.hd&&isDup(x,it));
+  if(hit){if(!num(hit.qty)&&num(it.qty)){hit.qty=it.qty;hit.note=it.note||hit.note;if(!hit.asm&&!num(hit.rate)&&num(it.rate))hit.rate=it.rate;r.merged++}else r.skipped++;return}
+  it.ref=String.fromCharCode(65+(s.items.filter(x=>!x.hd).length%26));s.items.push(it);r.added++})});
+ renumber(e);return r}
+// Tidy an existing bill: merge stray sections into the right bills, remove duplicates, put bills in building order, renumber.
+function tidyBill(e){const before=e.sections.length;const alts=e.sections.filter(s=>s.alt);const main=e.sections.filter(s=>!s.alt);
+ const seen=new Set(),keep=[],stray=[];main.forEach(s=>{const st=secStage(s);if(seen.has(st)&&!s.items.some(i=>i.kind==='ps'||i.kind==='pc'))stray.push(s);else{seen.add(st);keep.push(s)}});
+ // dedupe inside kept bills
+ let dups=0;keep.forEach(s=>{const flat=[];s.items=s.items.filter(it=>{if(it.hd)return true;const d=flat.find(x=>isDup(x,it));if(d){if(!num(d.qty)&&num(it.qty)){d.qty=it.qty;d.note=it.note||d.note}dups++;return false}flat.push(it);return true})});
+ e.sections=keep.concat(alts);const r=placeLines(e,stray.map(s=>({heading:s.name,items:s.items.filter(i=>!i.hd)})));
+ const order=s=>secStage(s);e.sections=e.sections.filter(s=>!s.alt).map((s,i)=>({s,i})).sort((a,b)=>order(a.s)-order(b.s)||a.i-b.i).map(o=>o.s).concat(e.sections.filter(s=>s.alt));
+ e.sections=e.sections.filter(s=>s.items.length||s.alt);e.sections.forEach(s=>{let k=0;s.items.forEach(it=>{if(!it.hd)it.ref=String.fromCharCode(65+(k++%26))})});renumber(e);moveCont(e);
+ return{merged:r.merged+dups,removed:before-e.sections.length,skipped:r.skipped}}
+
 /* =====================================================================
    SCOPE OF WORKS, MEASUREMENTS & PAST JOBS  (brought over from PROMETHEUS)
    ===================================================================== */
@@ -535,17 +586,14 @@ Reply with JSON only: {"summary":"2-4 sentences","sections":[{"heading":"...","i
  if(skipped.length)SC.note+='Not read: '+skipped.join(', ')+' (photos can’t be measured from). ';
  mut(e=>{const S=scopeOf(e);Object.assign(S,{summary:result.summary,sections:result.sections,assumptions:result.assumptions||[],exclusions:result.exclusions||[],siteChecks:result.siteChecks||[]})});SC.busy=false;render()}
 /* --- scope → bill --- */
-function scopeToBill(e){const S=scopeOf(e);let n=0,secs=0;const hasPrel=e.sections.some(s=>/prelim/i.test(s.name));
- S.sections.forEach(s=>{const items=s.items.filter(i=>String(i.description||'').trim());if(!items.length)return;if(hasPrel&&/prelim/i.test(s.heading))return;
-  let k=0;const sec={id:uid(),name:s.heading,items:items.map(i=>{const u=tmUnit(i.unit)||guessUnit(i.description),lump=/prelim/i.test(s.heading)||u==='sum';n++;return newItem({ref:String.fromCharCode(65+(k++%26)),desc:i.description,unit:lump&&!u?'sum':u,qty:lump?1:num(i.qty)})})};e.sections.push(sec);secs++});
- if(e.meas&&e.meas.result)measFill(e);return{n,secs}}
+function scopeToBill(e){const S=scopeOf(e);const groups=S.sections.map(s=>({heading:s.heading,items:s.items.filter(i=>String(i.description||'').trim()).map(i=>{const u=tmUnit(i.unit)||guessUnit(i.description),lump=/prelim/i.test(s.heading)||u==='sum';return newItem({desc:i.description,unit:lump&&!u?'sum':u,qty:lump?1:num(i.qty)})})}));
+ const r=placeLines(e,groups);if(e.meas&&e.meas.result)measFill(e);return r}
 /* --- measurements --- */
 function measFill(e){let n=0;const pool=(e.meas&&e.meas.result?e.meas.result.qty:[]).filter(q=>q.bq);
  e.sections.forEach(s=>s.items.forEach(it=>{if(it.hd||num(it.qty)||it.src!=='qty')return;const desc=String(it.desc||'');if(/\b(remove|repair|cut out|strip off|demolish|make good|damaged|clear)/i.test(desc))return;
   const u=normU(it.unit),fw=/form ?work|shutter/i.test(desc);const hit=pool.find(q=>normU(q.unit)===u&&!!q.fw===fw&&q.rx&&new RegExp(q.rx,'i').test(desc));
   if(hit){it.qty=hit.qty;it.note='From measurements: '+hit.working;n++}}));return n}
-function measToBill(e){const q=e.meas.result.qty;const b=measBqFrom(q);const hasPrel=e.sections.some(s=>/prelim/i.test(s.name));let n=0;
- b.sections.forEach(s=>{if(hasPrel&&/prelim/i.test(s.heading))return;let k=0;e.sections.push({id:uid(),name:s.heading,items:s.items.map(i=>{n++;const u=tmUnit(i.unit);return newItem({ref:String.fromCharCode(65+(k++%26)),desc:i.description,unit:u,qty:num(i.qty),note:i.qtySrc||''})})})});return n}
+function measToBill(e){const b=measBqFrom(e.meas.result.qty);return placeLines(e,b.sections.map(g=>({heading:g.heading,items:g.items.map(i=>newItem({desc:i.description,unit:tmUnit(i.unit),qty:num(i.qty),note:i.qtySrc||''}))})))}
 /* --- past jobs (Rate bank projects with quantities) --- */
 const jobMeta=name=>((LIB.jobs||{})[name]||{});
 function jobNames(){const m={};BANK.forEach(b=>{const k=b.project||'';if(!k)return;(m[k]=m[k]||{lines:0,q:0,val:0}).lines++;if(num(b.q)>0){m[k].q++;m[k].val+=num(b.q)*num(b.rate)}});return m}
@@ -594,6 +642,12 @@ function vScope(e){const S=scopeOf(e),c=calc(e),m=e.meas,J=jobNames(),jn=Object.
   :`<p style="margin:0">No past jobs with quantities yet. In <b>Cost library → Rate bank</b>, import past priced BQs with the <b>Quantity</b> column selected — each project becomes a past job.</p>`}
   <p class="mut" style="font-size:13px;margin-bottom:0">Every quantity filled this way carries a note saying where it came from (click <b>Edit</b> on the line to see it). Check them before you rely on them.</p>
  </div></section>`}
+// Which bills does this job need? From the scope lines, the measured quantities and what is already in the bill. null = no scope yet (add everything).
+function scopeStages(e){const S=e.scope,set=new Set();let any=false;
+ if(S&&S.sections&&S.sections.length){any=true;S.sections.forEach(s=>{stageSet(s.heading).forEach(x=>set.add(x));s.items.forEach(i=>{const st=itemStage(i.description,s.heading);if(st)set.add(Math.floor(st));fpOf(i.description).split('+').forEach(t=>{if(FPST[t])set.add(FPST[t])})})})}
+ if(e.meas&&e.meas.result){any=true;e.meas.result.qty.filter(q=>q.bq).forEach(q=>set.add(Math.floor(itemStage(q.bq,q.section))))}
+ return any?set:null}
+function placedToast(r){toast([r.added?`${r.added} lines added, each to the bill it belongs in`:'',r.merged?`${r.merged} matched lines already in the bill (quantities filled)`:'',r.skipped?`${r.skipped} duplicates skipped`:'',r.cont?'contingency moved to the Summary':''].filter(Boolean).join(' · ')||'Nothing new to add')}
 function scopeWord(e){const S=scopeOf(e),BR=LIB.brand||{};const L=(k,t)=>(S[k]||[]).length?`<h2>${t}</h2><ul>${S[k].map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'';
  const html=`<html><head><meta charset="utf-8"><title>${esc(S.title||e.name)}</title><style>body{font-family:Arial;font-size:11pt}h1{font-size:18pt;color:#086b45}h2{font-size:13pt;color:#086b45;margin-top:16pt}table{border-collapse:collapse;width:100%}td,th{border:1px solid #999;padding:4px 6px;font-size:10pt;vertical-align:top}th{background:#eee;text-align:left}</style></head><body>
  ${BR.company?`<p><b>${esc(BR.company)}</b>${BR.address?'<br>'+esc(BR.address):''}</p>`:''}<h1>Scope of works — ${esc(S.title||e.name)}</h1><p>${esc(e.client||'')}${e.loc?' · '+esc(e.loc):''}</p>${S.summary?`<p>${esc(S.summary)}</p>`:''}
@@ -809,7 +863,7 @@ async function logoUpload(){const f=await pickFile('image/*');if(!f)return;try{c
 
 /* ---------- WORKSHEET ---------- */
 function vWS(e){const c=calc(e);const f=FILTER.toLowerCase();
- return `<div class="tool"><button class="btn pri" data-act="addsec">Add section</button><button class="btn" data-act="importbq">Import BQ</button><button class="btn" data-act="addtpl">Add standard bills</button><button class="btn" data-act="autoprice">Auto-price</button><button class="btn" data-act="ratecheck">Check a rate</button>${AI?'<button class="btn" data-act="ai">AI assist</button>':''}<button class="btn" data-act="export">Export</button><button class="btn" data-act="undo" title="Ctrl+Z">Undo</button>
+ return `<div class="tool"><button class="btn pri" data-act="addsec">Add section</button><button class="btn" data-act="importbq">Import BQ</button><button class="btn" data-act="addtpl">Add standard bills</button><button class="btn" data-act="autoprice">Auto-price</button><button class="btn" data-act="tidy" title="Put bills in building order, fold stray bills into the right ones and merge duplicate lines">Tidy bill</button><button class="btn" data-act="ratecheck">Check a rate</button>${AI?'<button class="btn" data-act="ai">AI assist</button>':''}<button class="btn" data-act="export">Export</button><button class="btn" data-act="undo" title="Ctrl+Z">Undo</button>
   <input type="search" placeholder="Filter items" style="max-width:220px" data-k="filter" data-fk="filter" value="${esc(FILTER)}"><span class="grow"></span><span class="pill">Net ${J(c.direct)}</span></div>
  ${c.secs.map((so,si)=>{const s=so.s;const rows=so.rows.filter(r=>!f||(r.it.desc+' '+r.it.ref).toLowerCase().includes(f));
   return `<section class="sec"${s.alt?' style="background:color-mix(in srgb,var(--acc) 6%,transparent)"':''}><div class="sech"><button class="btn ic" data-act="sectog" data-s="${s.id}" aria-label="${s.col?'Expand':'Collapse'} section">${s.col?'▸':'▾'}</button>
@@ -910,7 +964,7 @@ function importBQ(rows){mut(e=>{let sec=null,n=0;const ensure=()=>{if(!sec){sec=
   if(/carried|brought forward|to summary|collection|^total/i.test(r.desc)&&r.qty==null)continue;
   if(!hasN&&!r.unit){if(!r.desc)continue;const d=r.desc;if(d.length<=60&&(d===d.toUpperCase()||/^(bill|section|part|element)\b/i.test(d))){sec={id:uid(),name:d,items:[]};e.sections.push(sec);continue}ensure();sec.items.push({id:uid(),ref:r.ref,desc:d,hd:true});continue}
   ensure();let rate=r.rate;if(rate==null&&r.amount!=null&&r.qty)rate=r.amount/r.qty;sec.items.push(newItem({ref:r.ref,desc:r.desc,unit:r.unit,qty:r.qty||0,rate:rnd(rate||0,2)}));n++}
- toast(`Imported ${n} items into ${e.sections.length} sections`)})}
+ moveCont(e);toast(`Imported ${n} items into ${e.sections.length} sections`)})}
 function autoPrice(){const e=est();const res=[];
  mut(e=>{for(const s of e.sections)for(const it of s.items){if(it.hd||it.asm||num(it.rate)||it.kind)continue;
   const u1=normU(it.unit),lump=u1==='sum';
@@ -1435,7 +1489,9 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-act]');i
  case'itemedit':editItem(d.s,d.i);break;
  case'itemdel':mut(()=>{const s=sec();s.items=s.items.filter(i=>i.id!==d.i)});break;
  case'itemmv':mut(()=>{const s=sec(),i=s.items.findIndex(x=>x.id===d.i),j=i+ +d.d;if(j<0||j>=s.items.length)return;[s.items[i],s.items[j]]=[s.items[j],s.items[i]]});break;
- case'addtpl':askBox('Add standard bills',[{k:'tpl',label:'Template',type:'select',v:'repair',opts:Object.entries(TEMPLATES).filter(([k])=>k!=='blank').map(([k,t])=>[k,t.label])}],v=>{const secs=fromTemplate(v.tpl);mut(e=>{e.sections.push(...secs);if(num(e.mk.prel)){e.mk.prel=0}});toast(`Added ${secs.length} bills. Preliminaries are priced as lump sums item by item (the prelims % is set to 0) — adjust each amount to suit the job.`)},'Add bills');break;
+ case'addtpl':askBox('Add standard bills',[{k:'tpl',label:'Template',type:'select',v:'repair',opts:Object.entries(TEMPLATES).filter(([k])=>k!=='blank').map(([k,t])=>[k,t.label])}],v=>{let secs=fromTemplate(v.tpl);const need=scopeStages(est());let skipped=[];if(need){skipped=secs.filter(s=>{const st=stageSet(s.name);return !st.some(x=>x===1||x===13||need.has(x))});secs=secs.filter(s=>!skipped.includes(s))}
+   let r;mut(e=>{r=placeLines(e,secs.map(s=>({heading:s.name,byHeading:true,items:s.items})));if(num(e.mk.prel)){e.mk.prel=0}});
+   toast(`Added ${r.added} standard lines${need?` in the ${secs.length} bills your scope needs`:''}${skipped.length?` (left out: ${skipped.map(s=>s.name.replace(BILLNO,'')).join(', ')})`:''}${r.merged+r.skipped?`; ${r.merged+r.skipped} already in the bill`:''}. Preliminaries are lump sums — adjust each amount.`)},'Add bills');break;
  case'importbq':importSheet('Import bill of quantities',rows=>importBQ(rows));break;
  case'autoprice':autoPrice();break;
  case'ai':aiAssist();break;
@@ -1486,7 +1542,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-act]');i
  case'scdelsec':mut(e=>{scopeOf(e).sections.splice(+d.si,1)});break;
  case'scaddit':mut(e=>{scopeOf(e).sections[+d.si].items.push({description:'',unit:'',qty:''})});break;
  case'scdelit':mut(e=>{scopeOf(e).sections[+d.si].items.splice(+d.ii,1)});break;
- case'sctobill':{let r;mut(e=>{r=scopeToBill(e)});VIEW='ws';render();toast(r.n?`Added ${r.n} lines in ${r.secs} bills. Now pricing them…`:'Nothing to add — the scope has no lines');if(r.n)setTimeout(autoPrice,400);break}
+ case'sctobill':{let r;mut(e=>{r=scopeToBill(e)});VIEW='ws';render();placedToast(r);if(r.added)setTimeout(autoPrice,500);break}
  case'scword':scopeWord(est());break;
  case'measup':pickFile('.xlsx,.xls,.csv,.ods').then(async f=>{if(!f)return;if(!window.XLSX){toast('The spreadsheet reader is still loading — try again shortly');return}try{const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});let best=null;for(const n of wb.SheetNames){const r=measParseSheet(XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,defval:'',raw:true}));if(r.rows.length&&(!best||r.rows.length>best.rows.length))best=r}
    if(!best){toast('No sheet with ITEM and SIZE columns was found');return}mut(e=>{e.meas={rows:best.rows,title:best.title||f.name,height:3,result:null}});toast(`${best.rows.length} measurement rows read — check them, then Calculate`)}catch{toast('Could not read that file')}});break;
@@ -1494,7 +1550,8 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-act]');i
  case'measdel':mut(e=>{e.meas.rows.splice(+d.i,1);e.meas.result=null});break;
  case'measclear':if(confirm('Remove the measurement sheet from this estimate?'))mut(e=>{e.meas=null});break;
  case'meascalc':mut(e=>{e.meas.result=measCalc(e.meas.rows,{height:e.meas.height})});toast('Quantities calculated');break;
- case'meastobill':{let n=0;mut(e=>{n=measToBill(e)});VIEW='ws';render();toast(`Added ${n} measured lines to the bill. Now pricing them…`);if(n)setTimeout(autoPrice,400);break}
+ case'meastobill':{let r;mut(e=>{r=measToBill(e)});VIEW='ws';render();placedToast(r);if(r.added)setTimeout(autoPrice,500);break}
+ case'tidy':{let r;mut(e=>{r=tidyBill(e)});toast(`Bill tidied: bills in building order${r.merged?`, ${r.merged} duplicate line${r.merged===1?'':'s'} merged`:''}${r.removed>0?`, ${r.removed} stray bill${r.removed===1?'':'s'} folded in`:''}.`);break}
  case'measfill':{let n=0;mut(e=>{n=measFill(e)});toast(n?`Filled ${n} blank quantities from your measurements`:'No blank lines in the bill matched the measured quantities');break}
  case'pjfill':{const F=num(est().gfa);if(!F){toast('Type the floor area of this job first');break}let r;mut(e=>{r=pjEstimate(e,F)});toast(r.n?`Filled ${r.n} blank quantities from past jobs — check them`:r.pool?'No blank m², m or m³ lines matched your past jobs':'Your past jobs need floor areas (Cost library → Past jobs)');break}
  case'pjscale':{const job=$('#pjJob').value,f=num($('#pjF').value);if(!f){toast('Give a size factor — 1 = same size, 0.5 = half');break}let n=0;mut(e=>{n=pjScale(e,job,f)});toast(n?`Scaled ${n} blank quantities from ${job} — check them`:'No blank lines matched that job');break}
@@ -1576,7 +1633,7 @@ document.addEventListener('keydown',ev=>{if(!$('#modal').hidden)return;const inF
 let RW;window.addEventListener('resize',()=>{clearTimeout(RW);RW=setTimeout(()=>{if(VIEW==='tk'&&TK.zoom===0)render()},200)});
 
 /* ---------- self-update (hosted copy checks for a newer version) ---------- */
-const APPVER='20261206210948';let UPD=null;
+const APPVER='20261206213158';let UPD=null;
 async function checkUpdate(){if(!STANDALONE||!/^https?:$/.test(location.protocol)||UPD)return;
  try{const r=await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(new RegExp('const APP'+'VER=.([0-9]+).'));
   if(m&&m[1]!==APPVER&&m[1]!=='dev'){UPD=m[1];if(document.hidden){location.replace(location.pathname+'?v='+UPD);return}
@@ -1632,7 +1689,8 @@ const HELP=[
 ['Alternatives (design changes and options)',`<p>On a section, click <b>Make alternative</b>. Choose whether it <b>replaces</b> that bill if chosen (e.g. concrete roof instead of zinc) or is an <b>extra option</b> on top (e.g. add a covered walkway). Price it like any bill. Switch it in or out at any time — the Summary and printed bills show exactly what it adds or omits.</p>`],
 ['Takeoff — measuring from drawings',`<ol><li>Open the <b>Takeoff</b> screen and click <b>Add drawing</b> (PDF or picture). Use ‹ › to change pages and <b>Fit</b> to see the whole sheet.</li><li><b>Calibrate</b> each page first: click two points whose real distance you know (e.g. a dimensioned wall) and type that length.</li><li>Measure with <b>Length</b>, <b>Area</b>, <b>Count</b> or <b>Wall</b> (wall length × height, minus doors and windows). Click points on the drawing, then <b>Finish (Enter)</b>; <b>Cancel (Esc)</b> abandons it.</li><li><b>Auto-count</b>: draw a box around one symbol (e.g. a light fitting) and TALLYMARK finds the matching ones.</li><li>Link each measurement to a bill item so its quantity follows the drawing.</li><li>New drawing revision? <b>Compare revision</b> lays the new one over the old and highlights what changed.</li></ol><p>Drawings are saved on the computer they were added on. To also keep them in the cloud, run the drawing-storage SQL once (Settings → Cloud &amp; data).</p>`],
 ['Summary — markups, totals and revisions',`<ul><li><b>Project</b>: floor area (gives cost per m²), <b>contract duration</b> in weeks (used for the cash-flow forecast), and the mode.</li><li><b>Markups</b>: preliminaries %, overheads %, profit %, contingency %, bonds &amp; insurance %, GCT %. <b>General contingency</b> is added to the project cost on its own line — never put it in the bill as an item. Choose <b>Sum (J$)</b> for a plain amount or <b>% of cost</b>. New estimates start at the % in <b>Settings → Defaults</b>. They are applied in that order. Contractor profit is normally 20–35% <i>after</i> all costs are worked out.</li><li><b>What-if prices</b>: raise or lower labour, materials, plant or subcontract by a % to test the effect.</li><li><b>Cash-flow forecast</b>: month-by-month spend (needs the duration).</li><li><b>Save revision</b> keeps a snapshot so you can see how the price moved. <b>Freeze pricing</b> locks the rates so later Cost library changes don’t alter this estimate.</li></ul>`],
-['Scope of works & measurements',`<p>Open an estimate and click <b>Scope &amp; measurements</b> in the sidebar. It has three parts:</p><ol><li><b>Scope of works</b> — add the site report or an existing scope (Word, PDF or text) and write a short brief, then click <b>Draft the scope of works</b>. If your document is already a scope with work packages and bullets, its structure is kept. Edit the sections and lines, the assumptions, exclusions and site checks. <b>Download scope as Word</b> gives you the document; <b>Put this scope into the bill</b> turns every line into bill items and prices them.</li><li><b>Site measurements</b> — upload the measurement sheet (Excel/CSV with ITEM, SIZE, UNIT, AMOUNT). Feet and mm become metres; floor areas, walls net of doors and windows, concrete volumes, steel and formwork are calculated by formula, each with its working. <b>Build bills from these quantities</b> adds them as bill items; <b>Fill blank quantities in my bill</b> puts them into matching lines you already have.</li><li><b>Fill gaps from past jobs</b> — for lines still blank, borrow quantities in proportion to floor area, or scale them from one similar past job. Every borrowed quantity carries a note saying where it came from. It also tells you if the bill’s cost per m² looks too low or too high against your past jobs.</li></ol>`],
+['Scope of works & measurements',`<p>Open an estimate and click <b>Scope &amp; measurements</b> in the sidebar. It has three parts:</p><ol><li><b>Scope of works</b> — add the site report or an existing scope (Word, PDF or text) and write a short brief, then click <b>Draft the scope of works</b>. If your document is already a scope with work packages and bullets, its structure is kept. Edit the sections and lines, the assumptions, exclusions and site checks. <b>Download scope as Word</b> gives you the document; <b>Put this scope into the bill</b> sends every line to the bill it belongs in (demolitions, substructure, concrete, walling, roofing, doors &amp; windows, finishes, plumbing, electrical, external works), skips lines already in the bill, and prices them.</li><li><b>Site measurements</b> — upload the measurement sheet (Excel/CSV with ITEM, SIZE, UNIT, AMOUNT). Feet and mm become metres; floor areas, walls net of doors and windows, concrete volumes, steel and formwork are calculated by formula, each with its working. <b>Build bills from these quantities</b> adds them as bill items; <b>Fill blank quantities in my bill</b> puts them into matching lines you already have.</li><li><b>Fill gaps from past jobs</b> — for lines still blank, borrow quantities in proportion to floor area, or scale them from one similar past job. Every borrowed quantity carries a note saying where it came from. It also tells you if the bill’s cost per m² looks too low or too high against your past jobs.</li></ol>`],
+['Bill order, duplicates and Tidy bill',`<ul><li>Lines added from a scope, measurements or standard bills go to the bill they belong in, in building order: Preliminaries, Demolitions, Site works, Substructure, Concrete/frame, Walling, Roofing, Doors &amp; windows, Finishes, Plumbing, Electrical, External works, Provisional sums last.</li><li>A line already in the bill is not added twice — its quantity is filled in instead. Different sizes (e.g. windows 1200×1200 and 600×600) stay as separate lines.</li><li><b>Add standard bills</b> after a scope or measurement sheet adds only the bills the job needs (plus Preliminaries and Provisional sums).</li><li><b>Tidy bill</b> (bill toolbar) puts an existing bill in order, folds stray bills into the right ones, merges duplicates and renumbers Bill 1, Bill 2…</li><li>Contingency never goes in the bill — it is moved to the Summary automatically. Provisional sums can be a line inside any bill or in the Provisional sums bill.</li></ul>`],
 ['Past jobs',`<p>Cost library → <b>Past jobs</b> lists every project in your Rate bank. Import past priced BQs <b>with the Quantity column selected</b> so TALLYMARK learns how much of each item a building needs per m² of floor. Add each job’s floor area if you know it (otherwise it is worked out from the BQ’s floor lines) and its type of work.</p>`],
 ['Duration forecast',`<p>TALLYMARK can suggest how long a job will take, based on <i>your</i> past projects.</p><ol><li>Cost library → <b>Project durations</b> → <b>Add past project</b>. Enter the name, type of work, contract sum, year, the contract period in weeks, and the actual weeks taken (if finished). Your PROMETHEUS jobs are ideal.</li><li>On an estimate’s <b>Summary → Project</b>, set the <b>Type of work</b>. The <b>Duration forecast</b> box shows a <b>likely</b> duration (half of similar jobs took longer), a <b>safe allowance</b> (8 in 10 finished within it) and a <b>best case</b>, plus the typical over-run on your projects.</li><li>Click <b>Use … weeks</b> to put it in the contract duration.</li></ol><p><b>How it works it out:</b> bigger jobs take longer, but not in direct proportion — a job twice the size does not take twice as long. TALLYMARK draws that curve through <i>your</i> projects (older contract sums are brought up to today with your escalation rate). How far your past jobs landed either side of the curve gives the likely, safe and best figures. Until you enter actual finish times it works from contract periods plus your typical over-run.</p><p>It needs at least 2 projects; with fewer than 5 the range is kept wide. If 3 or more projects match the type of work, only those are used. The more projects and actual finish times you enter, the sharper it gets.</p>`],
 ['Resources schedule',`<p>Totals every resource the whole job needs — labour hours, bags of cement, steel, plant days — with quantities and cost. Use it for ordering and checking. <b>Download schedule (.xlsx)</b> gives it to you in Excel.</p>`],
