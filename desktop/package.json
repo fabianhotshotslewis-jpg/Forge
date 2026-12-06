@@ -1,0 +1,32 @@
+{
+  "name": "forge-desktop",
+  "productName": "FORGE Estimating",
+  "version": "1.0.0",
+  "description": "FORGE Estimating — Windows desktop app",
+  "main": "main.js",
+  "author": "FORGE",
+  "scripts": {
+    "prepare-app": "node prepare.js",
+    "start": "npm run prepare-app && electron .",
+    "dist": "npm run prepare-app && electron-builder --win --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.forge.estimating",
+    "productName": "FORGE Estimating",
+    "files": ["main.js", "preload.js", "updater.js", "app/**/*"],
+    "directories": { "output": "dist" },
+    "win": {
+      "icon": "app/icons/icon.ico",
+      "target": [
+        { "target": "nsis", "arch": ["x64"] },
+        { "target": "portable", "arch": ["x64"] }
+      ]
+    },
+    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true, "createDesktopShortcut": true, "shortcutName": "FORGE Estimating", "artifactName": "FORGE-Setup.exe" },
+    "portable": { "artifactName": "FORGE-portable.exe" }
+  }
+}

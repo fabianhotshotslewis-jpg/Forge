@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>FORGE Estimating</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png"><meta name="theme-color" content="#141211">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Sofia+Sans+Condensed:wght@600;800&display=swap" rel="stylesheet">
 <style>
@@ -952,7 +953,7 @@ document.addEventListener('keydown',ev=>{if(!$('#modal').hidden)return;const inF
 let RW;window.addEventListener('resize',()=>{clearTimeout(RW);RW=setTimeout(()=>{if(VIEW==='tk'&&TK.zoom===0)render()},200)});
 
 /* ---------- self-update (hosted copy checks for a newer version) ---------- */
-const APPVER='20261206183525';let UPD=null;
+const APPVER='20261206185143';let UPD=null;
 async function checkUpdate(){if(!STANDALONE||!/^https?:$/.test(location.protocol)||UPD)return;
  try{const r=await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(new RegExp('const APP'+'VER=.([0-9]+).'));
   if(m&&m[1]!==APPVER&&m[1]!=='dev'){UPD=m[1];if(document.hidden){location.replace(location.pathname+'?v='+UPD);return}
@@ -1002,6 +1003,7 @@ async function supaInit(){const c=sbCfg();if(!c.url||!c.key){setSync('Saved on t
  try{const{data}=await SB.auth.getSession();if(data&&data.session){SBUSER=data.session.user;UID=SBUSER.id;await cloudMerge()}else{setSync('Not signed in — saved on this device');render()}}catch{setSync('Offline — saved on this device');render()}
  SB.auth.onAuthStateChange((ev,ses)=>{if(ev==='SIGNED_OUT'){SBUSER=null;UID=null;setSync('Not signed in — saved on this device');render()}else if(ses&&ses.user&&(!SBUSER||ses.user.id!==SBUSER.id)){SBUSER=ses.user;UID=ses.user.id;cloudMerge()}})}
 window.addEventListener('focus',()=>{if(cloudOn()&&Date.now()-LASTSYNC>30000)cloudMerge()});
+if(STANDALONE&&location.protocol==='https:'&&'serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
 if(STANDALONE)supaInit();
 (async()=>{if(STANDALONE)return;
  try{DL=await claude.use('downloads')}catch{}try{AI=await claude.use('sample')}catch{}render();

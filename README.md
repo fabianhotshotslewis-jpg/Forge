@@ -33,3 +33,6 @@ create policy "forge own delete" on public.forge_docs for delete using (auth.uid
 ```
 
 Each signed-in person can read and write only their own rows.
+
+## Windows desktop app
+Download **FORGE-Setup.exe** from the [Releases page](https://github.com/fabianhotshotslewis-jpg/Forge/releases/latest) and install it. The desktop app checks this repository for a newer `index.html` when it opens and every 30 minutes, downloads it, and offers to reload — no reinstall needed. A new installer is only built when a version tag (`v1.0.1`, …) is pushed.
