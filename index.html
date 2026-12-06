@@ -1064,7 +1064,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-act]');i
   try{sessionStorage.removeItem('tm-offline')}catch{}setSync('Not signed in — saved on this device');render();gateShow('login')})();break;
  case'cloudcfg':cloudSettings();break;
  case'copysql':navigator.clipboard.writeText(DRAW_SQL).then(()=>toast('Copied — paste it into Supabase → SQL Editor and click Run'),()=>toast('Copy was blocked — the SQL is also in the README on GitHub'));break;
- case'chkupd':if(window.tallymarkDesktop){fetch('https://raw.githubusercontent.com/fabianhotshotslewis-jpg/Forge/main/index.html?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const APPVER='(\d+)'/);if(m&&m[1]>APPVER)toast('A newer version is ready — close TALLYMARK completely and open it again, then click Reload now');else toast('You have the latest version')}).catch(()=>toast('Could not reach GitHub — check your internet connection'))}else{UPD=null;checkUpdate().then(()=>{if(!UPD)toast('You have the latest version')})}break;
+ case'chkupd':if(window.tallymarkDesktop){fetch('https://raw.githubusercontent.com/fabianhotshotslewis-jpg/Forge/main/index.html?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/APPVER='(\d{14})'/);if(m&&m[1]>APPVER)toast('A newer version is ready — close TALLYMARK completely and open it again, then click Reload now');else toast('You have the latest version')}).catch(()=>toast('Could not reach GitHub — check your internet connection'))}else{UPD=null;checkUpdate().then(()=>{if(!UPD)toast('You have the latest version')})}break;
  case'logoup':logoUpload();break;
  case'logodel':libMut(()=>{if(LIB.brand)delete LIB.brand.logo});break;
  case'bankview':bankView(d.s,d.i);break;
@@ -1121,7 +1121,7 @@ document.addEventListener('keydown',ev=>{if(!$('#modal').hidden)return;const inF
 let RW;window.addEventListener('resize',()=>{clearTimeout(RW);RW=setTimeout(()=>{if(VIEW==='tk'&&TK.zoom===0)render()},200)});
 
 /* ---------- self-update (hosted copy checks for a newer version) ---------- */
-const APPVER='20261206194149';let UPD=null;
+const APPVER='20261206194540';let UPD=null;
 async function checkUpdate(){if(!STANDALONE||!/^https?:$/.test(location.protocol)||UPD)return;
  try{const r=await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(new RegExp('const APP'+'VER=.([0-9]+).'));
   if(m&&m[1]!==APPVER&&m[1]!=='dev'){UPD=m[1];if(document.hidden){location.replace(location.pathname+'?v='+UPD);return}
