@@ -360,13 +360,13 @@ const durQty=(it,e)=>{const w=num(e.dur),u=normU(it.unit);if(/^(month|months|mth
 const isTL=it=>!!it.tl;
 function itemQty(it,e){if(it.tl&&num(e.dur)){const d=durQty(it,e);if(d!=null)return d}if(it.src==='dims')return(it.dims||[]).reduce((a,d)=>a+dimV(d),0);
  if(it.src==='tk')return(it.tk||[]).reduce((a,id)=>{const m=e.takeoffs.find(x=>x.id===id);return a+(m?tkQty(m,e):0)},0);return num(it.qty)}
-function calc(e){const o={secs:[],items:[],direct:0,ps:0,L:0,M:0,P:0,S:0,unpriced:0};
- for(const s of e.sections){const so={s,amt:0,meas:0,ps:0,L:0,M:0,P:0,S:0,rows:[]};
+function calc(e){const o={secs:[],items:[],direct:0,ps:0,L:0,M:0,P:0,S:0,unpriced:0};const rep=new Set(e.sections.filter(x=>x.alt&&x.alt.on&&x.alt.rep).map(x=>x.alt.rep));
+ for(const s of e.sections){const out=(s.alt&&!s.alt.on)||rep.has(s.id);const so={s,out,amt:0,meas:0,ps:0,L:0,M:0,P:0,S:0,rows:[]};const IT=out?[]:o.items;let unp=0;
   for(const it of s.items){if(it.hd){so.rows.push({it,hd:true});continue}
-   const q=itemQty(it,e),r=itemRate(it,e);let amt=q*r.T;if(!r.T)o.unpriced++;
-   if(it.kind==='ps'||it.kind==='pc'){if(it.kind==='pc')amt*=1+num(it.pcp)/100;so.ps+=amt;so.rows.push({it,q,r,amt});so.amt+=amt;o.items.push({it,s,q,r,amt});continue}
-   so.rows.push({it,q,r,amt});so.amt+=amt;so.meas+=amt;K4.forEach(k=>so[k]+=q*r[k]);o.items.push({it,s,q,r,amt})}
-  o.secs.push(so);o.direct+=so.meas;o.ps+=so.ps;K4.forEach(k=>o[k]+=so[k])}
+   const q=itemQty(it,e),r=itemRate(it,e);let amt=q*r.T;if(!r.T)unp++;
+   if(it.kind==='ps'||it.kind==='pc'){if(it.kind==='pc')amt*=1+num(it.pcp)/100;so.ps+=amt;so.rows.push({it,q,r,amt});so.amt+=amt;IT.push({it,s,q,r,amt});continue}
+   so.rows.push({it,q,r,amt});so.amt+=amt;so.meas+=amt;K4.forEach(k=>so[k]+=q*r[k]);IT.push({it,s,q,r,amt})}
+  o.secs.push(so);if(out)continue;o.unpriced+=unp;o.direct+=so.meas;o.ps+=so.ps;K4.forEach(k=>o[k]+=so[k])}
  const m=e.mk,p=v=>num(v)/100;o.prel=o.direct*p(m.prel);let b=o.direct+o.prel;o.oh=b*p(m.oh);b+=o.oh;o.prof=b*p(m.prof);b+=o.prof;b+=o.ps;
  o.cont=b*p(m.cont);b+=o.cont;o.bond=b*p(m.bond);b+=o.bond;o.sub=b;o.gct=b*p(m.gct);o.total=b+o.gct;o.cost=o.direct+o.prel+o.oh;return o}
 const mixBar=(r,cls='')=>{const t=K4.reduce((a,k)=>a+Math.max(0,r[k]),0)||1;return `<span class="mix ${cls}" title="${K4.map(k=>TY[k]+' '+Math.round(r[k]/t*100)+'%').join(' · ')}">${K4.map(k=>`<i style="width:${Math.max(0,r[k])/t*100}%;background:var(--c${k})"></i>`).join('')}</span>`};
@@ -411,8 +411,10 @@ function vWS(e){const c=calc(e);const f=FILTER.toLowerCase();
  return `<div class="tool"><button class="btn pri" data-act="addsec">Add section</button><button class="btn" data-act="importbq">Import BQ</button><button class="btn" data-act="addtpl">Add standard bills</button><button class="btn" data-act="autoprice">Auto-price</button><button class="btn" data-act="ratecheck">Check a rate</button>${AI?'<button class="btn" data-act="ai">AI assist</button>':''}<button class="btn" data-act="export">Export</button><button class="btn" data-act="undo" title="Ctrl+Z">Undo</button>
   <input type="search" placeholder="Filter items" style="max-width:220px" data-k="filter" data-fk="filter" value="${esc(FILTER)}"><span class="grow"></span><span class="pill">Net ${J(c.direct)}</span></div>
  ${c.secs.map((so,si)=>{const s=so.s;const rows=so.rows.filter(r=>!f||(r.it.desc+' '+r.it.ref).toLowerCase().includes(f));
-  return `<section class="sec"><div class="sech"><button class="btn ic" data-act="sectog" data-s="${s.id}" aria-label="${s.col?'Expand':'Collapse'} section">${s.col?'▸':'▾'}</button>
-   <input class="sn" data-k="sec" data-s="${s.id}" data-fk="sn${s.id}" value="${esc(s.name)}" aria-label="Section name"><span class="samt">${J(so.amt)}</span>
+  return `<section class="sec"${s.alt?' style="background:color-mix(in srgb,var(--acc) 6%,transparent)"':''}><div class="sech"><button class="btn ic" data-act="sectog" data-s="${s.id}" aria-label="${s.col?'Expand':'Collapse'} section">${s.col?'▸':'▾'}</button>
+   <input class="sn" data-k="sec" data-s="${s.id}" data-fk="sn${s.id}" value="${esc(s.name)}" aria-label="Section name"${so.out?' style="opacity:.6"':''}>
+   ${s.alt?`<span class="chip acc">Alternative${altName(e,s)?' to '+esc(altName(e,s)):' — extra option'}</span><label class="row" style="font-size:14px;gap:6px"><input type="checkbox" data-k="alton" data-s="${s.id}" ${s.alt.on?'checked':''} style="width:auto;min-height:auto"> Use this option</label>`:so.out?'<span class="chip">Replaced by an alternative</span>':`<button class="btn sm" data-act="mkalt" data-s="${s.id}" title="Copy this bill as an alternative design option">Make alternative</button>`}
+   <span class="samt"${so.out?' style="opacity:.5;text-decoration:line-through"':''}>${J(so.amt)}</span>
    <button class="btn sm" data-act="additem" data-s="${s.id}">Add item</button><button class="btn ic" data-act="secmv" data-d="-1" data-s="${s.id}" aria-label="Move up" ${si?'':'disabled'}>↑</button><button class="btn ic" data-act="secmv" data-d="1" data-s="${s.id}" aria-label="Move down" ${si<c.secs.length-1?'':'disabled'}>↓</button><button class="btn ic dng" data-act="secdel" data-s="${s.id}" aria-label="Delete section">×</button></div>
    ${s.col?'':`<div class="sect scroll"><table class="bq"><thead><tr><th class="c-ref">Item</th><th>Description</th><th class="c-q num">Quantity</th><th class="c-u">Unit</th><th class="c-r num">Rate</th><th class="c-a num">Amount</th><th class="c-k num" title="Median of real past rates for similar items, escalated to today">Market</th><th class="c-m">Mix</th><th class="c-x"></th></tr></thead><tbody>
    ${rows.map(r=>{const it=r.it,k=`data-s="${s.id}" data-i="${it.id}"`;
@@ -538,14 +540,21 @@ function sumOut(e){const c=calc(e),qs=e.mode==='qs',t=c.direct||1;
   ${c.direct?`<div class="mass" role="img" aria-label="Cost mix">${mass}</div>${legend(c)}`:`<div class="empty" style="margin:18px 0">Nothing priced yet. Add items on the Worksheet and the cost breakdown appears here.</div>`}
   <h3 style="font-size:24px;margin:26px 0 8px">General summary</h3>
   <div class="scroll"><table class="gs"><thead><tr><th>Section</th><th class="num">Amount (J$)</th><th class="num">%</th></tr></thead><tbody>
-  ${c.secs.map(so=>`<tr><td>${esc(so.s.name)}</td><td class="num">${money(so.amt)}</td><td class="num">${(so.amt/(c.direct||1)*100).toFixed(1)}</td></tr>`).join('')}
+  ${c.secs.filter(so=>!so.out).map(so=>`<tr><td>${esc(so.s.name)}</td><td class="num">${money(so.amt)}</td><td class="num">${(so.amt/(c.direct+c.ps||1)*100).toFixed(1)}</td></tr>`).join('')}
   <tr class="sub"><td>Net measured work${c.ps?' (excl. provisional & PC sums)':''}</td><td class="num">${money(c.direct)}</td><td></td></tr>
   ${[['prel','Preliminaries'],['oh','Overheads'],['prof','Profit']].filter(([k])=>num(e.mk[k])).map(([k,l])=>`<tr><td>${l} (${num(e.mk[k])}%)</td><td class="num">${money(c[k])}</td><td></td></tr>`).join('')}
   ${c.ps?`<tr><td>Provisional & PC sums (no OH&P)</td><td class="num">${money(c.ps)}</td><td></td></tr>`:''}
   ${[['cont','Contingency'],['bond','Bonds & insurance']].filter(([k])=>num(e.mk[k])).map(([k,l])=>`<tr><td>${l} (${num(e.mk[k])}%)</td><td class="num">${money(c[k])}</td><td></td></tr>`).join('')}
   <tr class="sub"><td>Total excluding GCT</td><td class="num">${money(c.sub)}</td><td></td></tr><tr><td>GCT (${num(e.mk.gct)}%)</td><td class="num">${money(c.gct)}</td><td></td></tr>
   <tr class="tot"><td>${qs?'Estimated contract sum':'Tender sum'}</td><td class="num">${money(c.total)}</td><td></td></tr></tbody></table></div>
-  ${cashFlow(e,c)}<h3 style="font-size:24px;margin:26px 0 4px">Biggest cost items</h3><div class="bars">${top.map(x=>`<div class="br"><span>${esc(x.s.name)} · ${esc(x.it.desc)}</span><b class="num">${J(x.amt)}</b><span class="bt"><i style="width:${x.amt/mx*100}%"></i></span></div>`).join('')||'<p class="mut">No priced items yet.</p>'}</div>`}
+  ${altBox(e)}${cashFlow(e,c)}<h3 style="font-size:24px;margin:26px 0 4px">Biggest cost items</h3><div class="bars">${top.map(x=>`<div class="br"><span>${esc(x.s.name)} · ${esc(x.it.desc)}</span><b class="num">${J(x.amt)}</b><span class="bt"><i style="width:${x.amt/mx*100}%"></i></span></div>`).join('')||'<p class="mut">No priced items yet.</p>'}</div>`}
+function altDelta(e,sid){const t0=calc(e).total,cl=clone(e),x=cl.sections.find(y=>y.id===sid);if(!x||!x.alt)return 0;x.alt.on=!x.alt.on;if(x.alt.on)cl.sections.forEach(y=>{if(y!==x&&y.alt&&y.alt.rep&&y.alt.rep===x.alt.rep)y.alt.on=false});return calc(cl).total-t0}
+const altName=(e,s)=>{const b=s.alt&&s.alt.rep&&e.sections.find(y=>y.id===s.alt.rep);return b?b.name:''};
+function altBox(e){const alts=e.sections.filter(s=>s.alt);if(!alts.length)return '';
+ return `<h3 style="font-size:24px;margin:26px 0 4px">Alternatives</h3><p class="mut" style="font-size:13px;margin:0 0 8px">Design options priced separately. The figure shows what choosing or dropping each one does to the total (incl. markups & GCT).</p>
+ <div class="scroll"><table class="gs"><tbody>${alts.map(s=>{const dlt=altDelta(e,s.id);return `<tr><td>${esc(s.name)}<div class="mut" style="font-size:12px">${s.alt.rep?'Instead of '+esc(altName(e,s)||'a removed bill'):'Extra option'} · ${s.alt.on?'<b>in the estimate</b>':'not included'}</div></td>
+  <td class="num ${dlt>0?'unp':''}">${s.alt.on?(dlt<0?'Dropping it saves ':'Dropping it adds '):(dlt>0?'Choosing it adds ':'Choosing it saves ')}<b>${J(Math.abs(dlt))}</b></td>
+  <td><label class="row" style="font-size:13px;gap:6px;white-space:nowrap"><input type="checkbox" data-k="alton" data-s="${s.id}" ${s.alt.on?'checked':''} style="width:auto;min-height:auto"> Use</label></td></tr>`}).join('')}</tbody></table></div>`}
 function cashFlow(e,c){const w=num(e.dur);if(!w||!c.total)return `<div class="box" style="margin-top:22px"><h3>Cash-flow forecast</h3><p class="mut" style="margin:0">Enter the contract duration in Project details to see the month-by-month spend.</p></div>`;
  const n=Math.max(1,Math.ceil(w/4.333)),F=t=>t*t*(3-2*t),rows=[];let prev=0;
  for(let i=1;i<=n;i++){const cu=F(i/n),amt=(cu-prev)*c.total;rows.push({i,amt,cu});prev=cu}const mx=Math.max(...rows.map(r=>r.amt));
@@ -637,7 +646,7 @@ function vTD(e){const c=calc(e),qs=e.mode==='qs',U=(1+num(e.mk.oh)/100)*(1+num(e
    <div class="row"><button class="btn sm" data-act="bidbank" data-b="${s.b.id}">Save to rate bank</button><button class="btn sm" data-act="bidreimport" data-b="${s.b.id}">Re-import</button><button class="btn sm dng" data-act="biddel" data-b="${s.b.id}">Remove</button></div></div>`}).join('')}</div>`
   :`<div class="empty" style="margin-top:16px">No ${qs?'tenders':'quotes'} yet. Import a priced BQ — FORGE matches its rows to your items in order and by description.</div>`}</section>
  ${B.length?`<section class="band" style="padding-top:0"><div class="scroll" style="max-height:70vh"><table class="td"><thead><tr><th>Item</th><th>Description</th><th class="num">Qty</th><th>Unit</th><th class="num">Your rate +OH&P</th><th class="num">Market median</th>${B.map(b=>`<th class="num">${esc(b.name)}</th><th class="num">Var</th>`).join('')}</tr></thead><tbody>
-  ${c.secs.map(so=>`<tr><td></td><td class="d"><b>${esc(so.s.name)}</b></td><td colspan="${4+B.length*2}"></td></tr>`+so.rows.filter(r=>!r.hd).map(r=>{const er=r.r.T*U;return `<tr><td>${esc(r.it.ref)}</td><td class="d">${esc(r.it.desc)}</td><td class="num">${qf(rnd(r.q,3))}</td><td>${esc(r.it.unit)}</td><td class="num">${money(er)}</td><td class="num mut">${(m=>m?money(m.med):'—')(bankStats(r.it.desc,r.it.unit))}</td>
+  ${c.secs.filter(so=>!so.out).map(so=>`<tr><td></td><td class="d"><b>${esc(so.s.name)}</b></td><td colspan="${4+B.length*2}"></td></tr>`+so.rows.filter(r=>!r.hd).map(r=>{const er=r.r.T*U;return `<tr><td>${esc(r.it.ref)}</td><td class="d">${esc(r.it.desc)}</td><td class="num">${qf(rnd(r.q,3))}</td><td>${esc(r.it.unit)}</td><td class="num">${money(er)}</td><td class="num mut">${(m=>m?money(m.med):'—')(bankStats(r.it.desc,r.it.unit))}</td>
    ${B.map(b=>{const v=b.rates[r.it.id],has=v!=null&&v!=='';const vr=has&&er?(num(v)-er)/er*100:null;const bq=b.qtys&&b.qtys[r.it.id],ba=b.amounts&&b.amounts[r.it.id];const arE=has&&bq!=null&&ba!=null&&Math.abs(num(bq)*num(v)-num(ba))>Math.max(1,Math.abs(num(ba))*.001);
     const tip=arE?`Their sheet: ${qf(bq)} × ${money(v)} = ${money(num(bq)*num(v))}, but shows ${money(ba)}`:'';
     return `<td class="${vr!=null&&vr>e.thr?'hi':vr!=null&&vr<-e.thr?'lo':''}" title="${esc(tip)}"><input data-k="bid" data-b="${b.id}" data-i="${r.it.id}" data-fk="b${b.id}${r.it.id}" inputmode="decimal" value="${has?esc(v):''}" placeholder="—" aria-label="${esc(b.name)} rate"></td><td class="num ${arE?'er':''}">${vr==null?'':`<button class="rb" style="justify-content:flex-end;min-height:30px" data-act="ratecheck" data-desc="${esc(r.it.desc)}" data-unit="${esc(r.it.unit)}" data-rate="${num(v)}" data-qty="${rnd(r.q,3)}" title="Check this rate">${(vr>0?'+':'')+vr.toFixed(0)+'%'}${arE?' ⚠':''}</button>`}</td>`}).join('')}</tr>`}).join('')).join('')}
@@ -677,8 +686,8 @@ function rateCheck(pre={}){const e=est(),U=e?upliftU(e):1.177,thr=e?num(e.thr):2
 /* ---------- COMPARE ESTIMATES ---------- */
 function compareEsts(){const list=Object.values(ESTS).sort((a,b)=>b.upd-a.upd);let pick=new Set(list.slice(0,Math.min(3,list.length)).map(e=>e.id));
  const table=()=>{const sel=list.filter(e=>pick.has(e.id)).map(e=>({e,c:calc(e)}));if(sel.length<2)return '<p class="mut">Tick at least two estimates.</p>';
-  const names=[];sel.forEach(({c})=>c.secs.forEach(so=>{const n=so.s.name.replace(/^bill\s*\d+\s*[—–-]\s*/i,'').trim();if(!names.includes(n))names.push(n)}));
-  const secAmt=(c,n)=>c.secs.filter(so=>so.s.name.replace(/^bill\s*\d+\s*[—–-]\s*/i,'').trim()===n).reduce((a,so)=>a+so.amt,0);
+  const names=[];sel.forEach(({c})=>c.secs.filter(so=>!so.out).forEach(so=>{const n=so.s.name.replace(/^bill\s*\d+\s*[—–-]\s*/i,'').trim();if(!names.includes(n))names.push(n)}));
+  const secAmt=(c,n)=>c.secs.filter(so=>!so.out&&so.s.name.replace(/^bill\s*\d+\s*[—–-]\s*/i,'').trim()===n).reduce((a,so)=>a+so.amt,0);
   const row=(l,f,b)=>`<tr${b?' class="sub"':''}><td>${l}</td>${sel.map(x=>`<td class="num">${f(x)}</td>`).join('')}</tr>`;
   return `<div class="scroll"><table class="gs"><thead><tr><th></th>${sel.map(({e})=>`<th class="num">${esc(e.name)}</th>`).join('')}</tr></thead><tbody>
    ${row('Prepared as',({e})=>e.mode==='qs'?'QS estimate':'Contractor bid')}${row('Gross floor area',({e})=>e.gfa?qf(e.gfa)+' m²':'—')}${row('Duration',({e})=>e.dur?qf(e.dur)+' wks':'—')}
@@ -745,12 +754,12 @@ async function dl(name,data){if(!DL&&STANDALONE){try{const a=document.createElem
  if(!DL){toast('Saving files is not available here — use Copy as CSV instead');return}
  try{await DL.save({filename:name,data});toast('File saved')}catch(err){const c=err&&err.code;if(c==='declined')return;toast(c==='rate_limited'?'A save is already waiting — try again':c==='host_unavailable'?'Open this page in a browser to save files':'Could not save that file')}}
 const fname=(e,ext)=>(e.name||'estimate').replace(/[^\p{L}\p{N} _.-]/gu,'').trim().replace(/\s+/g,' ')+'.'+ext;
-function bqAOA(e,c){const rows=[[e.name],['Client',e.client||''],['Location',e.loc||''],['Date',e.date],['Prepared as',e.mode==='qs'?'QS pre-tender estimate':'Contractor bid'],[],['Item','Description','Qty','Unit','Rate (J$)','Amount (J$)']];
- for(const so of c.secs){rows.push(['',so.s.name.toUpperCase()]);for(const r of so.rows){if(r.hd)rows.push([r.it.ref||'',r.it.desc]);else rows.push([r.it.ref||'',r.it.desc,rnd(r.q,3),r.it.unit,rnd(r.r.T,2),rnd(r.amt,2)])}rows.push(['','Total carried to summary','','','',rnd(so.amt,2)],[])}return rows}
-function sumAOA(e,c){const r=[['GENERAL SUMMARY'],[],['Section','Amount (J$)']];c.secs.forEach(so=>r.push([so.s.name,rnd(so.amt,2)]));r.push(['Net measured work',rnd(c.direct,2)]);
+function bqAOA(e,c){c={...c,secs:c.secs.filter(so=>!so.out||so.s.alt)};const rows=[[e.name],['Client',e.client||''],['Location',e.loc||''],['Date',e.date],['Prepared as',e.mode==='qs'?'QS pre-tender estimate':'Contractor bid'],[],['Item','Description','Qty','Unit','Rate (J$)','Amount (J$)']];
+ for(const so of c.secs){rows.push(['',so.s.name.toUpperCase()+(so.out?' (ALTERNATIVE — NOT INCLUDED IN TOTAL)':so.s.alt?' (ALTERNATIVE — INCLUDED)':'')]);for(const r of so.rows){if(r.hd)rows.push([r.it.ref||'',r.it.desc]);else rows.push([r.it.ref||'',r.it.desc,rnd(r.q,3),r.it.unit,rnd(r.r.T,2),rnd(r.amt,2)])}rows.push(['','Total carried to summary','','','',rnd(so.amt,2)],[])}return rows}
+function sumAOA(e,c){const r=[['GENERAL SUMMARY'],[],['Section','Amount (J$)']];const altR=e.sections.filter(s=>s.alt&&!s.alt.on).map(s=>[`Alternative (not included): ${s.name}`,rnd(altDelta(e,s.id),2)]);c.secs.filter(so=>!so.out).forEach(so=>r.push([so.s.name,rnd(so.amt,2)]));r.push(['Net measured work',rnd(c.direct,2)]);
  [['prel','Preliminaries'],['oh','Overheads'],['prof','Profit']].forEach(([k,l])=>{if(num(e.mk[k]))r.push([`${l} ${num(e.mk[k])}%`,rnd(c[k],2)])});if(c.ps)r.push(['Provisional & PC sums',rnd(c.ps,2)]);
  [['cont','Contingency'],['bond','Bonds & insurance']].forEach(([k,l])=>{if(num(e.mk[k]))r.push([`${l} ${num(e.mk[k])}%`,rnd(c[k],2)])});
- r.push(['Total excluding GCT',rnd(c.sub,2)],[`GCT ${num(e.mk.gct)}%`,rnd(c.gct,2)],[e.mode==='qs'?'Estimated contract sum':'Tender sum',rnd(c.total,2)],[],['Cost analysis'],...K4.map(k=>[TY[k],rnd(c[k],2)]));if(e.gfa)r.push(['Cost per m² GFA',rnd(c.total/e.gfa,2)]);return r}
+ r.push(['Total excluding GCT',rnd(c.sub,2)],[`GCT ${num(e.mk.gct)}%`,rnd(c.gct,2)],[e.mode==='qs'?'Estimated contract sum':'Tender sum',rnd(c.total,2)],[],['Cost analysis'],...K4.map(k=>[TY[k],rnd(c[k],2)]));if(e.gfa)r.push(['Cost per m² GFA',rnd(c.total/e.gfa,2)]);if(altR.length)r.push([],['ALTERNATIVES — change to total if chosen (incl. markups & GCT)'],...altR);return r}
 function buAOA(e){const u=[...new Set(e.sections.flatMap(s=>s.items.map(i=>i.asm)).filter(x=>x&&AM[x]))];const r=[['RATE BUILD-UPS'],[]];
  u.forEach(id=>{const a=AM[id],ac=asmCost(a,e.adj);r.push([a.code,a.name,'per '+a.unit],['','Resource','Qty','Unit','Waste %','Rate','Cost']);a.lines.forEach(l=>{const x=RM[l.rid];if(x)r.push(['',x.name,l.q,x.unit,l.w,x.rate,rnd(num(x.rate)*(1+num(e.adj[x.type])/100)*num(l.q)*(1+num(l.w)/100),2)])});r.push(['','Unit rate','','','','',rnd(ac.T,2)],[])});return r}
 function tdAOA(e,c){const U=(1+num(e.mk.oh)/100)*(1+num(e.mk.prof)/100);const r=[['TENDER COMPARISON — '+e.name],[],['Item','Description','Qty','Unit','Estimate rate +OH&P',...e.tenders.flatMap(b=>[b.name+' rate','Var %'])]];
@@ -769,18 +778,19 @@ function numWords(n){n=Math.round(n*100)/100;const ones=['','one','two','three',
  let w=(parts.join(' ')||'zero')+' Jamaican dollars';if(c)w+=' and '+h(c)+' cents';return w.charAt(0).toUpperCase()+w.slice(1)}
 function reportHTML(e){const c=calc(e),qs=e.mode==='qs',m=e.mk;
  const hdr=`<div class="hdr"><b>${esc(e.name)}</b><span>${esc([e.client,e.loc].filter(Boolean).join(' · '))}</span></div>`;
- const bills=c.secs.map((so,bi)=>`<section class="bill">${hdr}<h2>${esc(so.s.name)}</h2><table><thead><tr><th style="width:44px">Item</th><th>Description</th><th style="width:56px">Unit</th><th class="n" style="width:70px">Qty</th><th class="n" style="width:96px">Rate</th><th class="n" style="width:110px">Amount J$</th></tr></thead><tbody>
+ const bills=c.secs.filter(so=>!so.out||so.s.alt).map((so,bi)=>`<section class="bill">${hdr}<h2>${esc(so.s.name)}${so.out?' — alternative, not included in the sum':so.s.alt?' — alternative (included)':''}</h2><table><thead><tr><th style="width:44px">Item</th><th>Description</th><th style="width:56px">Unit</th><th class="n" style="width:70px">Qty</th><th class="n" style="width:96px">Rate</th><th class="n" style="width:110px">Amount J$</th></tr></thead><tbody>
   ${so.rows.map(r=>r.hd?`<tr><td>${esc(r.it.ref||'')}</td><td colspan="5"><i>${esc(r.it.desc)}</i></td></tr>`:`<tr><td>${esc(r.it.ref||'')}</td><td>${esc(r.it.desc)}${r.it.kind==='ps'?' <b>(Provisional sum)</b>':r.it.kind==='pc'?` <b>(PC sum + ${num(r.it.pcp)}% profit & attendance)</b>`:''}</td><td>${esc(r.it.unit)}</td><td class="n">${r.it.kind?'':qf(rnd(r.q,3))}</td><td class="n">${r.it.kind?'':money(r.r.T)}</td><td class="n">${money(r.amt)}</td></tr>`).join('')}
   </tbody><tfoot><tr><td></td><td colspan="4"><b>Total of ${esc(so.s.name)} carried to Summary</b></td><td class="n"><b>${money(so.amt)}</b></td></tr></tfoot></table></section>`).join('');
  const L=[];if(num(m.prel))L.push([`Preliminaries (${num(m.prel)}% of measured work)`,c.prel]);if(num(m.oh))L.push([`Overheads (${num(m.oh)}%)`,c.oh]);if(num(m.prof))L.push([`Profit (${num(m.prof)}%)`,c.prof]);
  if(num(m.cont))L.push([`Contingency (${num(m.cont)}%)`,c.cont]);if(num(m.bond))L.push([`Bonds & insurance (${num(m.bond)}%)`,c.bond]);
  const summary=`<section class="bill">${hdr}<h2>Summary of bills</h2><table><thead><tr><th style="width:60px">No.</th><th>Bill</th><th class="n" style="width:140px">Amount J$</th></tr></thead><tbody>
-  ${c.secs.map((so,i)=>`<tr><td>${i+1}</td><td>${esc(so.s.name)}</td><td class="n">${money(so.amt)}</td></tr>`).join('')}
+  ${c.secs.filter(so=>!so.out).map((so,i)=>`<tr><td>${i+1}</td><td>${esc(so.s.name)}</td><td class="n">${money(so.amt)}</td></tr>`).join('')}
   <tr class="st"><td></td><td>Total of bills</td><td class="n">${money(c.direct+c.ps)}</td></tr>
   ${L.map(([l,v])=>`<tr><td></td><td>${l}</td><td class="n">${money(v)}</td></tr>`).join('')}
   <tr class="st"><td></td><td>Total excluding GCT</td><td class="n">${money(c.sub)}</td></tr><tr><td></td><td>General Consumption Tax (${num(m.gct)}%)</td><td class="n">${money(c.gct)}</td></tr>
   <tr class="tot"><td></td><td>${qs?'ESTIMATED CONTRACT SUM':'TENDER SUM'} carried to ${qs?'Estimate':'Form of Tender'}</td><td class="n">${money(c.total)}</td></tr></tbody></table>
   <p class="words"><b>Amount in words:</b> ${esc(numWords(c.total))}</p>
+  ${e.sections.some(s=>s.alt&&!s.alt.on)?`<h2 style="margin-top:22px">Alternatives (not included above)</h2><table><tbody>${e.sections.filter(s=>s.alt&&!s.alt.on).map(s=>{const dl=altDelta(e,s.id);return `<tr><td>${esc(s.name)}${s.alt.rep?' — instead of '+esc(altName(e,s)):' — extra option'}</td><td class="n">${dl>=0?'Add':'Omit'} J$${money(Math.abs(dl))}</td></tr>`}).join('')}</tbody></table>`:''}
   ${qs?`<div class="sig"><div>Prepared by (Quantity Surveyor)<br><br>______________________________</div><div>Checked by (Project Manager)<br><br>______________________________</div><div>Date<br><br>______________________________</div></div>`
   :`<div class="sig"><div>Signature of tenderer<br><br>______________________________</div><div>Name & position<br><br>______________________________</div><div>Company stamp & date<br><br>______________________________</div></div><div class="sig"><div>Witness<br><br>______________________________</div><div>Address<br><br>______________________________</div><div></div></div>`}</section>`;
  const cover=`<section class="cover"><div class="k">${qs?'Pre-tender estimate':'Priced bill of quantities'}</div><h1>${esc(e.name)}</h1><p>${esc(e.client||'')}</p><p>${esc(e.loc||'')}</p><p>${esc(dstr(Date.parse(e.date)||Date.now()))}</p>${num(e.dur)?`<p>Contract period: ${qf(e.dur)} weeks</p>`:''}<div class="big">J$${money(c.total)}</div><p class="words">${esc(numWords(c.total))}</p><p class="f">Prepared with FORGE Estimating</p></section>`;
@@ -880,6 +890,9 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-act]');i
  case'libtab':LIBTAB=d.v;FILTER='';render();break;
  case'ratecheck':rateCheck(d.desc?{desc:d.desc,unit:d.unit,rate:d.rate,qty:d.qty}:{});break;
  case'compare':compareEsts();break;
+ case'mkalt':askBox('Make an alternative',[{k:'how',label:'This alternative…',type:'select',v:'rep',opts:[['rep','Replaces this bill if chosen (e.g. concrete roof instead of zinc)'],['add','Is an extra option on top (e.g. add a covered walkway)']]},{k:'name',label:'Name',v:'Alternative — '+sec().name}],v=>{
+  mut(e=>{const src=e.sections.find(x=>x.id===d.s),i=e.sections.indexOf(src);const n=v.how==='rep'?clone(src):{items:[newItem({ref:'A'})]};n.id=uid();n.name=v.name||('Alternative — '+src.name);n.items.forEach(it=>it.id=uid());n.alt={rep:v.how==='rep'?src.id:null,on:false};n.col=false;e.sections.splice(i+1,0,n)});
+  toast('Alternative added below — change its items, then tick "Use this option" to switch the estimate to it')},'Create');break;
  case'rsexport':{if(!window.XLSX){toast('Spreadsheet writer still loading');break}const{rows}=resSched(e);const aoa=[['RESOURCE SCHEDULE — '+e.name],[],['Type','Code','Resource','Quantity','Unit','Rate (J$)','Cost (J$)']];rows.forEach(g=>aoa.push([TY[g.r.type],g.r.code,g.r.name,rnd(g.q,2),g.r.unit,num(g.r.rate),rnd(g.cost,2)]));
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,sheet(aoa,[12,8,44,12,8,12,14]),'Resources');dl(fname(e,'xlsx').replace('.xlsx',' resources.xlsx'),XLSX.write(wb,{bookType:'xlsx',type:'array'}));break}
  case'acct':acctModal();break;
@@ -906,6 +919,7 @@ main.addEventListener('change',ev=>{const n=ev.target,d=n.dataset,k=d.k,e=est();
  else if(k==='est')mut(e=>{if(d.f==='gfa')e.gfa=num(v);else if(d.f==='dur')e.dur=Math.max(0,num(v));else if(d.f==='mode'){e.mode=v}else e[d.f]=v});
  else if(k==='mk')mut(e=>e.mk[d.f]=num(v));
  else if(k==='thr')mut(e=>e.thr=Math.max(1,num(v)));
+ else if(k==='alton')mut(e=>{const x=e.sections.find(y=>y.id===d.s);x.alt.on=n.checked;if(x.alt.on)e.sections.forEach(y=>{if(y!==x&&y.alt&&y.alt.rep&&y.alt.rep===x.alt.rep)y.alt.on=false})});
  else if(k==='bid')mut(e=>{const b=e.tenders.find(x=>x.id===d.b);if(v==='')delete b.rates[d.i];else b.rates[d.i]=num(v)});
  else if(k==='bidname')mut(e=>{e.tenders.find(x=>x.id===d.b).name=v||'Tenderer'});
  else if(k==='bidsub')mut(e=>{e.tenders.find(x=>x.id===d.b).submitted=num(v)});
@@ -931,7 +945,7 @@ document.addEventListener('keydown',ev=>{if(!$('#modal').hidden)return;const inF
 let RW;window.addEventListener('resize',()=>{clearTimeout(RW);RW=setTimeout(()=>{if(VIEW==='tk'&&TK.zoom===0)render()},200)});
 
 /* ---------- self-update (hosted copy checks for a newer version) ---------- */
-const APPVER='20261206180647';let UPD=null;
+const APPVER='20261206181921';let UPD=null;
 async function checkUpdate(){if(!STANDALONE||!/^https?:$/.test(location.protocol)||UPD)return;
  try{const r=await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(new RegExp('const APP'+'VER=.([0-9]+).'));
   if(m&&m[1]!==APPVER&&m[1]!=='dev'){UPD=m[1];if(document.hidden){location.replace(location.pathname+'?v='+UPD);return}
