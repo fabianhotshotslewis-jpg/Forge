@@ -284,7 +284,9 @@ function fromTemplate(key){const T=TEMPLATES[key];if(!T)return[];return T.bills.
  if(/Provisional/.test(name))items.push(newItem({ref:'A',desc:'Provisional sum for unforeseen works',unit:'sum',qty:1,rate:0,kind:'ps'}),newItem({ref:'B',desc:'Prime cost sum for specialist supply (e.g. water tank & pump)',unit:'sum',qty:1,rate:0,kind:'pc'}));
  return{id:uid(),name,items}})}
 const newItem=o=>Object.assign({id:uid(),ref:'',desc:'',unit:'',qty:0,src:'qty',dims:[],tk:[],asm:null,rate:0,split:{L:0,M:0,P:0,S:100},note:'',kind:'',tl:false,pcp:10},o);
-const defMk=m=>m==='qs'?{prel:10,oh:7,prof:10,cont:5,bond:1,gct:15}:{prel:8,oh:7,prof:10,cont:0,bond:1,gct:15};
+const trade=()=>({oh:num((LIB&&LIB.trade||{}).oh??10),prof:num((LIB&&LIB.trade||{}).prof??20)});
+const tradeU=()=>{const t=trade();return(1+t.oh/100)*(1+t.prof/100)};
+const defMk=m=>{const t=trade();return m==='qs'?{prel:10,oh:t.oh,prof:t.prof,cont:5,bond:1,gct:15}:{prel:8,oh:t.oh,prof:t.prof,cont:0,bond:1,gct:15}};
 function newEst(o){const now=Date.now();return Object.assign({id:uid(),name:'Untitled estimate',client:'',loc:'',mode:'contractor',gfa:0,date:today(),created:now,upd:now,
  sections:[],mk:defMk(o.mode),adj:{L:0,M:0,P:0,S:0},takeoffs:[],scales:{},tenders:[],revs:[],thr:20,dur:0},o)}
 function seedEst(){
@@ -761,7 +763,7 @@ function matchRows(e,rows){const items=calc(e).items.map(x=>x.it);const used=new
  out.unmatched=un;out.n=Object.keys(out.rates).length;return out}
 
 /* ---------- RATE CHECKER ---------- */
-function rateCheck(pre={}){const e=est(),U=e?upliftU(e):1.177,thr=e?num(e.thr):20;
+function rateCheck(pre={}){const e=est(),U=e?upliftU(e):tradeU(),thr=e?num(e.thr):20;
  openModal('RateCheck — check a contractor’s rate',`<p class="mut" style="margin:0">Type the item as it appears on the claim or tender, its unit and the rate charged. TALLYMARK compares it with your build-up (plus overheads & profit) and with real past rates.</p>
   <label class="f">Description<input id="rcD" value="${esc(pre.desc||'')}" placeholder="e.g. 150 mm blockwork with filled cores"></label>
   <div class="g2"><label class="f">Unit<input id="rcU" value="${esc(pre.unit||'')}" placeholder="m2"></label><label class="f">Rate charged (J$)<input id="rcR" inputmode="decimal" value="${esc(pre.rate??'')}"></label><label class="f">Quantity (optional)<input id="rcQ" inputmode="decimal" value="${esc(pre.qty??'')}"></label></div>
@@ -785,18 +787,18 @@ function rateCheck(pre={}){const e=est(),U=e?upliftU(e):1.177,thr=e?num(e.thr):2
 
 /* ---------- CALIBRATE BUILD-UPS TO MARKET ---------- */
 function calibrate(){if(!BANK.length){toast('Your Rate Bank is empty — import priced BQs first');return}
- let U=1.177;const rows=LIB.assemblies.map(a=>{const b=bankStats(a.name,a.unit);if(!b)return null;const cur=asmCost(a).T,base=cur/(1+num(a.mf)/100);return{a,b,cur,base}}).filter(Boolean);
+ let U=tradeU();const rows=LIB.assemblies.map(a=>{const b=bankStats(a.name,a.unit);if(!b)return null;const cur=asmCost(a).T,base=cur/(1+num(a.mf)/100);return{a,b,cur,base}}).filter(Boolean);
  if(!rows.length){toast('None of your build-ups match Rate Bank items yet');return}
  const calc_=()=>rows.forEach(r=>{r.mkt=r.b.med/U;r.diff=r.cur?(r.mkt/r.cur-1)*100:0;r.newMf=r.base?(r.mkt/r.base-1)*100:0});
  const pick=new Set();const body=()=>{calc_();return `<p class="mut" style="margin:0">Each build-up is compared with the median of matching real contractor rates in your Rate Bank (brought to today’s prices). Market rates include overheads and profit, so they’re divided by the factor below before comparing. Tick the ones to adjust — TALLYMARK sets a <b>market adjustment %</b> on that build-up (the resource prices stay as they are, and you can change or clear it any time).</p>
-  <label class="row" style="font-size:14px">Overheads & profit in market rates: × <input id="cbU" inputmode="decimal" value="${U}" style="width:90px"> <span class="mut">(1.177 = 7% overheads, 10% profit)</span></label>
+  <div class="row" style="font-size:14px">Typical contractor markup in market rates: overheads <input id="cbOH" inputmode="decimal" value="${trade().oh}" style="width:70px">% + profit <input id="cbPR" inputmode="decimal" value="${trade().prof}" style="width:70px">% <span class="mut">= ×${U.toFixed(3)} · saved as your default for new estimates</span></div>
   <div class="row"><button class="btn sm" data-x="all">Tick all</button><button class="btn sm" data-x="far">Tick those 15%+ off (3 or more rates)</button><button class="btn sm" data-x="none">Clear ticks</button></div>
   <div class="scroll" style="max-height:52vh"><table class="mt"><thead><tr><th></th><th>Build-up</th><th class="num">Your net rate</th><th class="num">Market net</th><th class="num">Diff</th><th class="num">Rates used</th></tr></thead><tbody>
   ${rows.sort((x,y)=>Math.abs(y.diff)-Math.abs(x.diff)).map(r=>`<tr><td><input type="checkbox" data-c="${r.a.id}" ${pick.has(r.a.id)?'checked':''} style="width:auto;min-height:auto"></td><td><span class="chip">${esc(r.a.code)}</span> ${esc(r.a.name)}<div class="mut" style="font-size:12px">per ${esc(r.a.unit)}${num(r.a.mf)?` · current adjustment ${num(r.a.mf)>0?'+':''}${rnd(num(r.a.mf),1)}%`:''}</div></td>
    <td class="num">${money(r.cur)}</td><td class="num"><b>${money(r.mkt)}</b></td><td class="num ${Math.abs(r.diff)>15?'unp':''}">${r.diff>0?'+':''}${r.diff.toFixed(0)}%</td><td class="num">${r.b.n}${r.b.n<3?' <span class="chip" title="Few matching rates — check before applying">thin</span>':''}</td></tr>`).join('')}</tbody></table></div>
   <p class="mut" style="font-size:12px;margin:0">${rows.length} of ${LIB.assemblies.length} build-ups have matching market rates. Check the matches before applying — click a build-up in the library to see its resources.</p>`};
  openModal('Calibrate build-ups to market','',m=>{const draw=()=>{m.body.innerHTML=body()};draw();
-  m.body.addEventListener('change',ev=>{const t=ev.target;if(t.dataset.c){t.checked?pick.add(t.dataset.c):pick.delete(t.dataset.c)}else if(t.id==='cbU'){U=Math.max(1,num(t.value)||1.177);draw()}});
+  m.body.addEventListener('change',ev=>{const t=ev.target;if(t.dataset.c){t.checked?pick.add(t.dataset.c):pick.delete(t.dataset.c)}else if(t.id==='cbOH'||t.id==='cbPR'){LIB.trade={oh:num($('#cbOH').value),prof:num($('#cbPR').value)};saveLib();U=tradeU();draw()}});
   m.body.addEventListener('click',ev=>{const x=ev.target.dataset.x;if(!x)return;pick.clear();if(x==='all')rows.forEach(r=>pick.add(r.a.id));if(x==='far')rows.forEach(r=>{if(Math.abs(r.diff)>15&&r.b.n>=3)pick.add(r.a.id)});draw()})},
   [{label:'Apply to ticked build-ups',primary:true,fn:()=>{if(!pick.size){toast('Tick at least one build-up');return false}calc_();libMut(()=>rows.forEach(r=>{if(pick.has(r.a.id))AM[r.a.id].mf=rnd(r.newMf,1)}));toast(`Adjusted ${pick.size} build-up${pick.size>1?'s':''} to market — every estimate using them re-prices`)}},
    {label:'Clear all adjustments',fn:()=>{libMut(()=>LIB.assemblies.forEach(a=>{delete a.mf}));toast('Market adjustments cleared')}}],true)}
@@ -837,7 +839,7 @@ function vRS(e){const{rows,manual,manN,c}=resSched(e);const tot=rows.reduce((a,g
 /* ---------- LIBRARY ---------- */
 function vLib(){const used={};Object.values(ESTS).forEach(e=>e.sections.forEach(s=>s.items.forEach(it=>{if(it.asm)used[it.asm]=(used[it.asm]||0)+1})));
  const tabs=`<div class="tool"><span class="seg"><button data-act="libtab" data-v="res" aria-pressed="${LIBTAB==='res'}">Resources (${LIB.resources.length})</button><button data-act="libtab" data-v="asm" aria-pressed="${LIBTAB==='asm'}">Rate build-ups (${LIB.assemblies.length})</button><button data-act="libtab" data-v="bank" aria-pressed="${LIBTAB==='bank'}">Rate bank (${BANK.length})</button></span>
-  <input type="search" placeholder="Search" data-k="filter" data-fk="libf" value="${esc(FILTER)}" style="max-width:220px"><span class="grow"></span><span class="mut" style="font-size:13px">Starter prices are samples — replace them with your current supplier quotes and labour rates.</span></div>`;
+  <input type="search" placeholder="Search" data-k="filter" data-fk="libf" value="${esc(FILTER)}" style="max-width:220px"><span class="grow"></span><span class="row" style="font-size:13px;gap:6px" title="Used for new estimates, Calibrate to market and RateCheck">Typical contractor markup: overheads <input data-k="trade" data-f="oh" data-fk="tro" inputmode="decimal" value="${trade().oh}" style="width:64px;min-height:34px;padding:4px 6px">% profit <input data-k="trade" data-f="prof" data-fk="trp" inputmode="decimal" value="${trade().prof}" style="width:64px;min-height:34px;padding:4px 6px">%</span></div>`;
  const f=FILTER.toLowerCase();
  if(LIBTAB==='bank'){const pj={};BANK.forEach(b=>{const k=b.project||'Unnamed';pj[k]=(pj[k]||0)+1});const list=BANK.filter(b=>!f||(b.desc+' '+b.project+' '+b.contractor+' '+b.loc).toLowerCase().includes(f));
   return tabs+`<section class="band"><div class="row" style="margin-bottom:6px"><h2 style="font-size:32px" class="grow">Rate bank</h2><button class="btn pri" data-act="bankimport">Import priced BQ / claim</button></div>
@@ -1052,6 +1054,7 @@ main.addEventListener('change',ev=>{const n=ev.target,d=n.dataset,k=d.k,e=est();
  else if(k==='res')libMut(()=>{const r=LIB.resources.find(x=>x.id===d.r);r[d.f]=d.f==='rate'?num(v):v});
  else if(k==='asm')libMut(()=>{AM[ASEL][d.f]=d.f==='mf'?num(v):v});
  else if(k==='esc')libMut(()=>{LIB.esc=num(v)});
+ else if(k==='trade')libMut(()=>{LIB.trade=Object.assign(trade(),{[d.f]:num(v)})});
  else if(k==='line')libMut(()=>{const l=AM[ASEL].lines[+d.l];l[d.f]=d.f==='rid'?v:num(v)});
 });
 let FT;main.addEventListener('input',ev=>{const n=ev.target,d=n.dataset,e=est();
@@ -1071,7 +1074,7 @@ document.addEventListener('keydown',ev=>{if(!$('#modal').hidden)return;const inF
 let RW;window.addEventListener('resize',()=>{clearTimeout(RW);RW=setTimeout(()=>{if(VIEW==='tk'&&TK.zoom===0)render()},200)});
 
 /* ---------- self-update (hosted copy checks for a newer version) ---------- */
-const APPVER='20261206192749';let UPD=null;
+const APPVER='20261206193010';let UPD=null;
 async function checkUpdate(){if(!STANDALONE||!/^https?:$/.test(location.protocol)||UPD)return;
  try{const r=await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(new RegExp('const APP'+'VER=.([0-9]+).'));
   if(m&&m[1]!==APPVER&&m[1]!=='dev'){UPD=m[1];if(document.hidden){location.replace(location.pathname+'?v='+UPD);return}
