@@ -666,10 +666,10 @@ function acctModal(){const c=sbCfg();
     if(error){$('#sbMsg').textContent=/confirm/i.test(error.message)?'Confirm your email first — check your inbox for the link from Supabase.':'Sign-in failed: '+error.message;return false}
     SBUSER=data.user;UID=data.user.id;await cloudMerge();toast('Signed in — your work now syncs')}},
    {label:'Create account',fn:async m=>{const em=$('#sbEmail').value.trim(),pw=$('#sbPass').value;if(!em||pw.length<6){$('#sbMsg').textContent='Use your email and a password of at least 6 characters.';return false}
-    $('#sbMsg').innerHTML='<span class="spin"></span> Creating account…';const{data,error}=await SB.auth.signUp({email:em,password:pw});
+    $('#sbMsg').innerHTML='<span class="spin"></span> Creating account…';const{data,error}=await SB.auth.signUp({email:em,password:pw,options:/^https?:$/.test(location.protocol)?{emailRedirectTo:location.origin+location.pathname}:{}});
     if(error){$('#sbMsg').textContent='Could not create the account: '+error.message;return false}
     if(data.session){SBUSER=data.user;UID=data.user.id;await cloudMerge();toast('Account created — your work now syncs');return true}
-    $('#sbMsg').textContent='Account created. Open the confirmation email from Supabase, click the link, then come back and sign in.';return false}}])}
+    $('#sbMsg').textContent='Account created. Open the confirmation email from Supabase and click the link — it brings you back here signed in. If the link opens an error page instead, just come back here and click Sign in.';return false}}])}
 function cloudSettings(){const c=sbCfg();
  openModal('Cloud settings',`<p class="mut">Paste your Supabase project's URL and its public (anon / publishable) key, from Supabase → Project Settings → API. Never paste the secret service-role key.</p>
   <label class="f">Project URL<input id="sbUrl" placeholder="https://xxxx.supabase.co" value="${esc(c.url)}"></label><label class="f">Public key<input id="sbKey" placeholder="eyJ… or sb_publishable_…" value="${esc(c.key)}"></label>`,null,
