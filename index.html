@@ -639,7 +639,8 @@ Reply with JSON only: {"summary":"2-4 sentences","sections":[{"heading":"...","i
  if(skipped.length)SC.note+='Not read: '+skipped.join(', ')+' (photos can’t be measured from). ';
  mut(e=>{const S=scopeOf(e);Object.assign(S,{summary:result.summary,sections:result.sections,assumptions:result.assumptions||[],exclusions:result.exclusions||[],siteChecks:result.siteChecks||[]})});SC.busy=false;render()}
 /* --- scope → bill --- */
-function scopeToBill(e){const S=scopeOf(e);let dropped=0;e.sections=e.sections.filter(s=>{if(s.alt||s.scope)return true;const st=secStage(s);if(st===1||st===13)return true;const real=s.items.some(i=>!i.hd&&(num(i.qty)||i.kind));if(!real)dropped++;return real});
+function scopeToBill(e){const S=scopeOf(e);let dropped=0;const now=new Set(S.sections.map(x=>String(x.heading).replace(BILLNO,'').trim().toLowerCase()));
+ e.sections=e.sections.filter(s=>{if(s.alt)return true;if(s.scope){if(now.has(s.name.replace(BILLNO,'').trim().toLowerCase()))return true;const real=s.items.some(i=>!i.hd&&(num(i.qty)||i.kind));if(!real){dropped++;return false}s.scope=false;return true}const st=secStage(s);if(st===1||st===13)return true;const real=s.items.some(i=>!i.hd&&(num(i.qty)||i.kind));if(!real)dropped++;return real});
  const groups=S.sections.map(s=>({heading:s.heading,scope:true,items:s.items.filter(i=>String(i.description||'').trim()).map(i=>{const u=tmUnit(i.unit)||guessUnit(i.description),lump=/prelim/i.test(s.heading)||u==='sum';return newItem({desc:i.description,unit:lump&&!u?'sum':u,qty:lump?1:num(i.qty)})})}));
  const r=placeLines(e,groups);r.dropped=dropped;if(e.meas&&e.meas.result)measFill(e);return r}
 /* --- measurements --- */
@@ -708,7 +709,7 @@ function scopeStages(e){const S=e.scope,set=new Set();let any=false;
  if(S&&S.sections&&S.sections.length)return new Set();if(S&&S.sections&&S.sections.length){any=true;S.sections.forEach(s=>{stageSet(s.heading).forEach(x=>set.add(x));s.items.forEach(i=>{const st=itemStage(i.description,s.heading);if(st)set.add(Math.floor(st));fpOf(i.description).split('+').forEach(t=>{if(FPST[t])set.add(FPST[t])})})})}
  if(e.meas&&e.meas.result){any=true;e.meas.result.qty.filter(q=>q.bq).forEach(q=>set.add(Math.floor(itemStage(q.bq,q.section))))}
  return any?set:null}
-function placedToast(r){toast([r.dropped?`${r.dropped} empty standard bill${r.dropped===1?'':'s'} replaced by your scope’s bills`:'',r.added?`${r.added} lines added, each to the bill it belongs in`:'',r.merged?`${r.merged} matched lines already in the bill (quantities filled)`:'',r.skipped?`${r.skipped} duplicates skipped`:'',r.cont?'contingency moved to the Summary':''].filter(Boolean).join(' · ')||'Nothing new to add')}
+function placedToast(r){toast([r.dropped?`${r.dropped} empty bill${r.dropped===1?'':'s'} from the old scope or standard bills removed`:'',r.added?`${r.added} lines added, each to the bill it belongs in`:'',r.merged?`${r.merged} matched lines already in the bill (quantities filled)`:'',r.skipped?`${r.skipped} duplicates skipped`:'',r.cont?'contingency moved to the Summary':''].filter(Boolean).join(' · ')||'Nothing new to add')}
 function scopeWord(e){const S=scopeOf(e),BR=LIB.brand||{};const L=(k,t)=>(S[k]||[]).length?`<h2>${t}</h2><ul>${S[k].map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'';
  const html=`<html><head><meta charset="utf-8"><title>${esc(S.title||e.name)}</title><style>body{font-family:Arial;font-size:11pt}h1{font-size:18pt;color:#086b45}h2{font-size:13pt;color:#086b45;margin-top:16pt}table{border-collapse:collapse;width:100%}td,th{border:1px solid #999;padding:4px 6px;font-size:10pt;vertical-align:top}th{background:#eee;text-align:left}</style></head><body>
  ${BR.company?`<p><b>${esc(BR.company)}</b>${BR.address?'<br>'+esc(BR.address):''}</p>`:''}<h1>Scope of works — ${esc(S.title||e.name)}</h1><p>${esc(e.client||'')}${e.loc?' · '+esc(e.loc):''}</p>${S.summary?`<p>${esc(S.summary)}</p>`:''}
@@ -1694,7 +1695,7 @@ document.addEventListener('keydown',ev=>{if(!$('#modal').hidden)return;const inF
 let RW;window.addEventListener('resize',()=>{clearTimeout(RW);RW=setTimeout(()=>{if(VIEW==='tk'&&TK.zoom===0)render()},200)});
 
 /* ---------- self-update (hosted copy checks for a newer version) ---------- */
-const APPVER='20261206220131';let UPD=null;
+const APPVER='20261206221041';let UPD=null;
 async function checkUpdate(){if(!STANDALONE||!/^https?:$/.test(location.protocol)||UPD)return;
  try{const r=await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(new RegExp('const APP'+'VER=.([0-9]+).'));
   if(m&&m[1]!==APPVER&&m[1]!=='dev'){UPD=m[1];if(document.hidden){location.replace(location.pathname+'?v='+UPD);return}
