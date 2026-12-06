@@ -25,16 +25,34 @@ h1,h2,h3{font-family:"Sofia Sans Condensed","Arial Narrow",sans-serif;font-weigh
 </head>
 <body>
 <style>
-.top{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line)}
-.nav{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:8px max(4vw,14px)}
-.brand{display:flex;align-items:center;gap:8px;font:800 24px/1 "Sofia Sans Condensed",sans-serif;letter-spacing:.02em;color:var(--ink);text-decoration:none;background:none;border:0;cursor:pointer;padding:6px 0}
-.brand svg{width:30px;height:30px}
-.ename{font-weight:600;max-width:28ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-left:12px;border-left:1px solid var(--line)}
-.tabs{display:flex;gap:2px;flex-wrap:wrap}
-.tab{background:none;border:0;color:var(--mut);font:600 15px "Instrument Sans",sans-serif;padding:10px 12px;min-height:44px;border-radius:8px;cursor:pointer}
-.tab:hover{color:var(--ink);background:var(--pan)}.tab[aria-current=true]{color:var(--ink);box-shadow:inset 0 -3px 0 var(--acc);border-radius:0}
-.navr{margin-left:auto;display:flex;align-items:center;gap:8px}
-.sync{font-size:13px;color:var(--mut);white-space:nowrap}
+.app{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100vh}
+.side{position:sticky;top:0;height:100vh;overflow:auto;background:#0f2a1f;color:#e3f1ea;display:flex;flex-direction:column;padding:16px 12px;gap:4px;z-index:30}
+.sbrand{display:flex;align-items:center;gap:10px;font:800 24px/1 "Sofia Sans Condensed",sans-serif;letter-spacing:.03em;color:#fff;background:none;border:0;cursor:pointer;padding:6px 8px 16px;text-align:left}
+.sbrand svg{width:34px;height:34px;flex:none}
+.slab{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#8fb5a3;padding:14px 10px 6px}
+.si{display:flex;align-items:center;gap:11px;width:100%;background:none;border:0;color:#d5e9df;font:600 15px "Instrument Sans",sans-serif;padding:10px 10px;min-height:42px;border-radius:9px;cursor:pointer;text-align:left}
+.si svg{width:19px;height:19px;flex:none;opacity:.85}.si:hover{background:rgba(255,255,255,.07);color:#fff}
+.si[aria-current=true]{background:rgba(255,255,255,.12);color:#fff;box-shadow:inset 3px 0 0 #3ddc97}
+.sproj{margin-top:10px;border-top:1px solid rgba(255,255,255,.1);padding-top:6px}
+.sname{font:800 20px/1.1 "Sofia Sans Condensed",sans-serif;color:#fff;padding:0 10px;overflow-wrap:anywhere}.ssub{font-size:12px;color:#8fb5a3;padding:3px 10px 8px}
+.sfoot{margin-top:auto;border-top:1px solid rgba(255,255,255,.1);padding-top:8px;display:flex;align-items:center;gap:6px}
+.sdot{width:9px;height:9px;border-radius:50%;background:#6b8a7b;flex:none;margin-right:8px}.sdot[data-s=ok]{background:#3ddc97}.sdot[data-s=warn]{background:#f5c542}
+.mbar{display:none}
+.side .si:focus-visible,.sbrand:focus-visible{outline:2px solid #3ddc97;outline-offset:1px}
+@media(max-width:900px){.app{grid-template-columns:minmax(0,1fr)}.side{position:fixed;left:0;top:0;width:270px;transform:translateX(-102%);transition:transform .2s;box-shadow:0 0 40px #0006}
+ body.navopen .side{transform:none}.mbar{display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:20;background:#0f2a1f;color:#fff;padding:8px 12px;font:800 20px "Sofia Sans Condensed",sans-serif;letter-spacing:.03em}
+ .mbar svg{width:28px;height:28px}.mbar button{background:none;border:0;color:#fff;font-size:24px;width:44px;height:44px;cursor:pointer}}
+#gate{position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:radial-gradient(1200px 700px at 20% 10%,#14523a,#0b1f17 60%);color:#e3f1ea;padding:16px}
+#gate[hidden]{display:none}
+.gsplash{text-align:center;display:grid;justify-items:center;gap:14px}.gsplash svg{width:112px;height:112px;filter:drop-shadow(0 12px 30px #0008)}
+.gsplash h1{font-size:clamp(44px,8vw,72px);letter-spacing:.04em;color:#fff}.gsplash p{margin:0;color:#9cc7b3;font-weight:600;letter-spacing:.06em}
+.gbar{width:220px;height:4px;border-radius:2px;background:rgba(255,255,255,.12);overflow:hidden}.gbar i{display:block;height:100%;width:40%;background:#3ddc97;border-radius:2px;animation:gb 1.1s ease-in-out infinite}
+@keyframes gb{0%{transform:translateX(-100%)}100%{transform:translateX(260%)}}
+.gcard{background:var(--bg);color:var(--ink);border-radius:18px;padding:28px;width:min(420px,100%);display:grid;gap:12px;box-shadow:0 30px 80px #0008}
+.gcard .gl{display:flex;align-items:center;gap:10px;font:800 26px "Sofia Sans Condensed",sans-serif;letter-spacing:.03em}.gcard .gl svg{width:38px;height:38px}
+.gcard h2{font-size:28px}.glink{background:none;border:0;color:var(--acci);font:600 14px "Instrument Sans",sans-serif;cursor:pointer;padding:6px 0;text-align:left}
+.setgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:16px;align-items:start}
+.logoprev{max-width:220px;max-height:90px;border:1px solid var(--line);border-radius:8px;padding:6px;background:#fff}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:8px 14px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:600 14px "Instrument Sans",sans-serif;cursor:pointer;white-space:nowrap;text-decoration:none}
 .btn:hover{border-color:var(--ink)}.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}.btn.pri:hover{filter:brightness(1.05)}
 .btn.dng{color:var(--acci)}.btn.sm{min-height:32px;padding:4px 10px;font-size:13px}.btn.ic{width:34px;min-height:34px;padding:0;font-size:16px}
@@ -50,7 +68,7 @@ label.f{display:grid;gap:4px;font-size:13px;color:var(--mut);font-weight:600}
 .empty{padding:40px 20px;text-align:center;color:var(--mut);border:1.5px dashed var(--line);border-radius:12px}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;z-index:60;max-width:90vw;box-shadow:0 8px 30px #0004}
 </style>
-<header class="top"><nav class="nav" id="nav"><span class="brand">TALLYMARK</span><span class="mut">Loading your estimates…</span></nav></header>
+<div class="app"><aside class="side" id="nav" aria-label="Main navigation"></aside><div class="mainwrap" style="min-width:0"><div class="mbar"><button id="menuBtn" aria-label="Open menu">☰</button><span id="mbarBrand">TALLYMARK</span></div>
 
 <style>
 .hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:end;border-bottom:1px solid var(--line)}
@@ -69,12 +87,12 @@ label.f{display:grid;gap:4px;font-size:13px;color:var(--mut);font-weight:600}
 .sech input.sn{font:800 22px "Sofia Sans Condensed",sans-serif;border-color:transparent;background:transparent;width:auto;flex:1;min-width:180px;padding:4px 6px}
 .sech input.sn:hover,.sech input.sn:focus{border-color:var(--line)}
 .sech .samt{font:800 22px "Sofia Sans Condensed",sans-serif;white-space:nowrap}
-table.bq{width:100%;border-collapse:collapse;min-width:980px}
+table.bq{width:100%;border-collapse:collapse;min-width:1020px}
 .bq th{font-size:12px;font-weight:700;color:var(--mut);text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
 .bq td{padding:2px 4px;border-bottom:1px solid var(--line);vertical-align:middle}
 .bq td input{border-color:transparent;background:transparent;min-height:36px;padding:6px}
 .bq td input:hover{border-color:var(--line)}.bq td input:focus{border-color:var(--acc);background:var(--bg)}
-.bq .c-ref{width:64px}.bq .c-q{width:120px}.bq .c-u{width:70px}.bq .c-r{width:160px}.bq .c-a{width:150px}.bq .c-m{width:84px}.bq .c-k{width:120px}.bq .c-x{width:116px}
+.bq .c-ref{width:56px}.bq .c-q{width:92px}.bq .c-u{width:62px}.bq .c-r{width:140px}.bq .c-a{width:132px}.bq .c-m{width:76px}.bq .c-k{width:96px}.bq .c-x{width:112px}
 .bq input.n{text-align:right}
 .bq tr.hd td{font-style:italic;color:var(--mut)}
 .bq tr:hover td{background:var(--pan)}
@@ -152,7 +170,8 @@ table.mt{width:100%;border-collapse:collapse;font-size:14px}.mt td,.mt th{paddin
 .spin{display:inline-block;width:16px;height:16px;border:2px solid var(--line);border-top-color:var(--acc);border-radius:50%;animation:sp 1s linear infinite;vertical-align:-3px}
 @keyframes sp{to{transform:rotate(360deg)}}
 </style>
-<main id="main"><section class="band"><h1>TALLYMARK</h1><p class="mut">Opening your estimates…</p></section></main>
+<main id="main"><section class="band"><h1>TALLYMARK</h1><p class="mut">Opening your estimates…</p></section></main></div></div>
+<div id="gate"><div class="gsplash"><h1>TALLYMARK</h1><p>ESTIMATING · TAKEOFF · RATECHECK</p><div class="gbar"><i></i></div></div></div>
 <div id="modal" hidden></div>
 <div id="toast" hidden></div>
 <input type="file" id="fileAny" hidden>
@@ -286,7 +305,7 @@ function fromTemplate(key){const T=TEMPLATES[key];if(!T)return[];return T.bills.
 const newItem=o=>Object.assign({id:uid(),ref:'',desc:'',unit:'',qty:0,src:'qty',dims:[],tk:[],asm:null,rate:0,split:{L:0,M:0,P:0,S:100},note:'',kind:'',tl:false,pcp:10},o);
 const trade=()=>({oh:num((LIB&&LIB.trade||{}).oh??10),prof:num((LIB&&LIB.trade||{}).prof??20)});
 const tradeU=()=>{const t=trade();return(1+t.oh/100)*(1+t.prof/100)};
-const defMk=m=>{const t=trade();return m==='qs'?{prel:10,oh:t.oh,prof:t.prof,cont:5,bond:1,gct:15}:{prel:8,oh:t.oh,prof:t.prof,cont:0,bond:1,gct:15}};
+const defMk=m=>{const t=trade();const g=num((LIB&&LIB.gct)??15);return m==='qs'?{prel:10,oh:t.oh,prof:t.prof,cont:5,bond:1,gct:g}:{prel:8,oh:t.oh,prof:t.prof,cont:0,bond:1,gct:g}};
 function newEst(o){const now=Date.now();return Object.assign({id:uid(),name:'Untitled estimate',client:'',loc:'',mode:'contractor',gfa:0,date:today(),created:now,upd:now,
  sections:[],mk:defMk(o.mode),adj:{L:0,M:0,P:0,S:0},takeoffs:[],scales:{},tenders:[],revs:[],thr:20,dur:0},o)}
 function seedEst(){
@@ -338,7 +357,7 @@ function supaCol(){return{
   delete:async()=>{const{error}=await SB.from('forge_docs').delete().eq('user_id',UID).eq('key',k);if(error)throw sbErr(error)}})}}
 const col=()=>SB?supaCol():DB.collection('data/users/'+UID);
 const cloudOn=()=>!!((DB||SB)&&UID);
-function setSync(t){const s=$('#sync');if(s)s.textContent=t;SYNC=t}let SYNC='Saved on this device';
+function setSync(t){SYNC=t;const s=$('#sync');if(s){s.title=t;s.dataset.s=syncState()}const a=$('#setSync');if(a)a.textContent=t}let SYNC='Saved on this device';
 function cloud(key,obj){if(!cloudOn())return;const q=Q[key]||(Q[key]={busy:false,next:undefined});q.next=obj;if(!q.busy)flush(key)}
 async function flush(key){const q=Q[key];q.busy=true;setSync('Saving…');let tries=0;
  while(q.next!==undefined){const o=q.next;q.next=undefined;if(!cloudOn())break;
@@ -401,21 +420,61 @@ function askBox(title,fields,fn,label='Save'){openModal(title,fields.map(f=>f.ty
 
 /* ---------- navigation ---------- */
 const LOGO=`<svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#0b8a5a"/><rect x="6" y="7" width="20" height="4.6" rx="1.2" fill="#fff"/><rect x="13.7" y="7" width="4.6" height="18.5" rx="1.2" fill="#fff"/><path d="M7.5 24.5 L24.5 15.5" stroke="#f5c542" stroke-width="2.6" stroke-linecap="round"/></svg>`;
-function navHTML(e){const T=(v,l)=>`<button class="tab" data-act="view" data-v="${v}" aria-current="${VIEW===v}">${l}</button>`;
- return `<button class="brand" data-act="view" data-v="home" aria-label="TALLYMARK home">${LOGO}TALLYMARK</button>
- ${e?`<span class="ename" title="${esc(e.name)}">${esc(e.name)}</span><div class="tabs">${T('ws','Worksheet')}${T('tk','Takeoff')}${T('sum','Summary')}${T('rs','Resources')}${T('td',e.mode==='qs'?'Tenders':'Sub quotes')}</div>`:''}
- <div class="navr"><span class="sync" id="sync">${esc(SYNC)}</span>${T('home','Estimates')}${T('lib','Cost library')}${STANDALONE?`<button class="btn sm ${SBUSER?'':'pri'}" data-act="acct">${SBUSER?'Account':'Sign in'}</button>`:''}</div>`}
+const IC=(d)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const ICO={home:IC('<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>'),lib:IC('<path d="M4 5h6v14H4z"/><path d="M14 5l5 1.5-3 13.5-5-1.5z"/>'),bank:IC('<path d="M3 10h18L12 4z"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8"/><path d="M3 20h18"/>'),
+ ws:IC('<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>'),tk:IC('<path d="M3 17l6-6 4 4 8-8"/><path d="M3 21h18"/><circle cx="9" cy="11" r="1.4"/><circle cx="13" cy="15" r="1.4"/>'),sum:IC('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'),
+ rs:IC('<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/>'),td:IC('<path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6l1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17"/>'),
+ set:IC('<circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/>'),
+ x:IC('<path d="M6 6l12 12M18 6L6 18"/>')};
+function navHTML(e){const I=(v,l,ic)=>`<button class="si" data-act="view" data-v="${v}" aria-current="${(VIEW===v&&!(v==='lib'&&LIBTAB==='bank'))||(v==='bank'&&VIEW==='lib'&&LIBTAB==='bank')}">${ICO[ic||v]}<span>${l}</span></button>`;
+ return `<button class="sbrand" data-act="view" data-v="home" aria-label="TALLYMARK home">${LOGO}<span>TALLYMARK</span></button>
+ ${I('home','Home')}${I('lib','Cost library')}${I('bank','Rate bank')}
+ ${e?`<div class="sproj"><div class="slab">Open project</div><div class="sname">${esc(e.name)}</div><div class="ssub">${esc([e.client,e.loc].filter(Boolean).join(' · ')||(e.mode==='qs'?'QS pre-tender estimate':'Contractor bid'))}</div>
+  ${I('ws','Bill of quantities')}${I('tk','Takeoff')}${I('sum','Summary')}${I('rs','Resources')}${I('td',e.mode==='qs'?'Tenders':'Sub quotes')}
+  <button class="si" data-act="closeproj" style="color:#8fb5a3;font-size:13px;min-height:34px">${ICO.x}<span>Close project</span></button></div>`:''}
+ <div class="sfoot">${I('set','Settings')}<span class="sdot" id="sync" title="${esc(SYNC)}" data-s="${syncState()}"></span></div>`}
+const syncState=()=>/Synced|Saved to cloud/.test(SYNC)?'ok':/refused|Offline|failed|full|again/.test(SYNC)?'warn':'';
 
 /* ---------- HOME ---------- */
 function vHome(){const list=Object.values(ESTS).sort((a,b)=>b.upd-a.upd);const tots=list.map(e=>[e,calc(e)]);const pipe=tots.reduce((a,[,c])=>a+c.total,0);
- return `<section class="band hero"><div><h1>Estimates</h1><p class="mut">Price from first principles — resources, rate build-ups, drawing takeoff and markups — then check every tender against it.</p>
-  <div class="row"><button class="btn pri" data-act="newest">New estimate</button><button class="btn" data-act="importjson">Restore backup</button><button class="btn" data-act="backup">Back up everything</button>${Object.keys(ESTS).length>1?'<button class="btn" data-act="compare">Compare estimates</button>':''}</div></div>
-  <div><div class="mut">Value across ${list.length} estimate${list.length===1?'':'s'}</div><div class="big">${J(pipe)}</div></div></section>
- <section class="band">${list.length?`<div class="cards">${tots.map(([e,c])=>`<article class="card"><div class="row"><span class="chip ${e.mode==='qs'?'':'acc'}">${e.mode==='qs'?'QS pre-tender':'Contractor bid'}</span>${e.sample?'<span class="chip">Sample data</span>':''}<span class="grow"></span><span class="mut" style="font-size:13px">${dstr(e.upd>1?e.upd:Date.now())}</span></div>
+ const hr=new Date().getHours(),greet=hr<12?'Good morning':hr<17?'Good afternoon':'Good evening',B=LIB.brand||{};
+ return `<section class="band" style="border-bottom:1px solid var(--line)"><div class="mut" style="font-weight:600">${greet}${B.company?` · ${esc(B.company)}`:''}</div><h1 style="font-size:clamp(34px,5vw,50px);margin:4px 0 16px">Your estimates</h1>
+  <div class="kpis" style="margin-top:0"><div class="kpi"><b>${list.length}</b><span>Estimate${list.length===1?'':'s'}</span></div><div class="kpi"><b>${J(pipe)}</b><span>Total value, incl. GCT</span></div><div class="kpi"><b>${BANK.length.toLocaleString()}</b><span>Real rates in your Rate bank</span></div><div class="kpi"><b>${LIB.assemblies.length}</b><span>Rate build-ups</span></div></div>
+  <div class="row" style="margin-top:18px"><button class="btn pri" data-act="newest">New estimate</button><button class="btn" data-act="ratecheck">RateCheck a contractor’s rate</button>${list.length>1?'<button class="btn" data-act="compare">Compare estimates</button>':''}</div></section>
+ <section class="band">${list.length?`<h2 style="font-size:26px;margin-bottom:12px">Recent</h2><div class="cards">${tots.map(([e,c])=>`<article class="card"><div class="row"><span class="chip ${e.mode==='qs'?'':'acc'}">${e.mode==='qs'?'QS pre-tender':'Contractor bid'}</span>${e.sample?'<span class="chip">Sample data</span>':''}<span class="grow"></span><span class="mut" style="font-size:13px">${dstr(e.upd>1?e.upd:Date.now())}</span></div>
    <h3>${esc(e.name)}</h3><div class="mut" style="font-size:14px">${esc([e.client,e.loc].filter(Boolean).join(' · ')||'No client set')}</div>
    <div class="amt">${J(c.total)}</div>${mixBar(c)}<div class="mut" style="font-size:13px">${c.items.length} items${c.unpriced?` · <span class="unp">${c.unpriced} unpriced</span>`:''}${e.gfa?` · ${J(c.total/e.gfa)}/m²`:''}</div>
    <div class="row"><button class="btn pri sm" data-act="open" data-id="${e.id}">Open</button><button class="btn sm" data-act="dupest" data-id="${e.id}">Duplicate</button><button class="btn sm dng" data-act="delest" data-id="${e.id}">Delete</button></div></article>`).join('')}</div>`
-  :`<div class="empty">No estimates yet. Start one with <b>New estimate</b>.</div>`}</section>`}
+  :`<div class="empty">No estimates yet. Start one with <b>New estimate</b> — templates for school repairs and new buildings are built in.</div>`}</section>`}
+
+/* ---------- SETTINGS ---------- */
+const DRAW_SQL=`insert into storage.buckets (id, name, public) values ('forge-drawings', 'forge-drawings', false) on conflict (id) do nothing;
+create policy "drawings own read" on storage.objects for select to authenticated using (bucket_id = 'forge-drawings' and (storage.foldername(name))[1] = auth.uid()::text);
+create policy "drawings own insert" on storage.objects for insert to authenticated with check (bucket_id = 'forge-drawings' and (storage.foldername(name))[1] = auth.uid()::text);
+create policy "drawings own update" on storage.objects for update to authenticated using (bucket_id = 'forge-drawings' and (storage.foldername(name))[1] = auth.uid()::text);
+create policy "drawings own delete" on storage.objects for delete to authenticated using (bucket_id = 'forge-drawings' and (storage.foldername(name))[1] = auth.uid()::text);`;
+function vSet(){const B=LIB.brand||{},c=sbCfg(),T=trade();const f=(k,l,ph)=>`<label class="f">${l}<input data-k="brand" data-f="${k}" data-fk="br${k}" value="${esc(B[k]||'')}" placeholder="${esc(ph||'')}"></label>`;
+ const acct=!STANDALONE?`<p>Your work saves to your Claude account automatically in this version.</p>`
+  :!c.url?`<p class="mut">Cloud saving isn’t connected on this computer.</p><button class="btn" data-act="cloudcfg">Connect cloud</button>`
+  :SBUSER?`<p>Signed in as <b>${esc(SBUSER.email||'')}</b></p><p class="mut" id="setSync">${esc(SYNC)}</p>${LASTSYNC?`<p class="mut" style="font-size:13px;margin-top:-8px">Last synced ${new Date(LASTSYNC).toLocaleTimeString()}</p>`:''}${LASTERR?`<p class="unp" style="font-size:13px">Supabase said: ${esc(LASTERR)}</p>`:''}
+    <div class="row"><button class="btn" data-act="syncnow">Sync now</button><button class="btn" data-act="signout">Sign out</button><button class="btn dng" data-act="signoutwipe">Sign out and clear this computer</button></div>`
+  :`<p class="mut">You’re working on this computer only. Sign in to save to the cloud and use TALLYMARK on any computer.</p><button class="btn pri" data-act="signin">Sign in</button>`;
+ return `<section class="band"><h1 style="font-size:clamp(32px,4.5vw,46px);margin-bottom:18px">Settings</h1><div class="setgrid">
+  <div class="box"><h3>Account</h3>${acct}</div>
+  <div class="box"><h3>Company &amp; branding</h3><p class="mut" style="font-size:13px;margin-top:-4px">Shown on printed bills, the tender summary and Excel exports.</p>
+   <div class="g2">${f('company','Company / office name','e.g. Lewis Project Services')}${f('preparedBy','Prepared by (name & title)','e.g. F. Lewis, Project Manager')}${f('phone','Phone','')}${f('email','Email','')}</div>${f('address','Address','')}${f('footer','Footer note on reports','e.g. Confidential — prepared for tender evaluation')}
+   <div class="row" style="margin-top:6px">${B.logo?`<img class="logoprev" src="${B.logo}" alt="Company logo">`:'<span class="mut">No logo yet</span>'}<span class="grow"></span><button class="btn sm" data-act="logoup">${B.logo?'Change logo':'Upload logo'}</button>${B.logo?'<button class="btn sm dng" data-act="logodel">Remove</button>':''}</div></div>
+  <div class="box"><h3>Defaults</h3><p class="mut" style="font-size:13px;margin-top:-4px">Used for new estimates, Calibrate to market and RateCheck. Each estimate can still be changed on its Summary.</p>
+   <div class="mk"><label class="f">Overheads %<input data-k="trade" data-f="oh" data-fk="so" inputmode="decimal" value="${T.oh}"></label><label class="f">Profit %<input data-k="trade" data-f="prof" data-fk="sp" inputmode="decimal" value="${T.prof}"></label><label class="f">GCT %<input data-k="libset" data-f="gct" data-fk="sg" inputmode="decimal" value="${esc(LIB.gct??15)}"></label><label class="f">Rate escalation % / yr<input data-k="esc" data-fk="se" inputmode="decimal" value="${esc(LIB.esc??5)}"></label></div></div>
+  <div class="box"><h3>Cloud &amp; data</h3>
+   <div class="row"><button class="btn" data-act="backup">Back up everything</button><button class="btn" data-act="importjson">Restore backup</button></div>
+   ${STANDALONE?`<p class="mut" style="font-size:13px">Cloud: ${c.url?esc(c.url.replace('https://','')):'not connected'} · <button class="glink" data-act="cloudcfg">Change</button></p>
+   <p class="mut" style="font-size:13px;margin:0">Drawings are always kept on the computer they were added on. To keep them in your cloud too, run this once in Supabase → SQL Editor${DRAWCLOUD===true?' (it’s working)':DRAWCLOUD===false?' <span class="unp">(not set up yet)</span>':''}:</p><button class="btn sm" data-act="copysql">Copy drawing-storage SQL</button>`:''}</div>
+  <div class="box"><h3>About</h3><p style="margin:0"><b>TALLYMARK</b> — estimating, takeoff and rate checking.</p><p class="mut" style="font-size:13px">Version ${esc(APPVER)}${window.tallymarkDesktop?' · Windows app (updates itself)':''}</p>${STANDALONE&&/^https?:$/.test(location.protocol)?'<button class="btn sm" data-act="chkupd">Check for updates</button>':''}</div>
+ </div></section>`}
+async function logoUpload(){const f=await pickFile('image/*');if(!f)return;try{const img=new Image();await new Promise((ok,no)=>{img.onload=ok;img.onerror=no;img.src=URL.createObjectURL(f)});
+ const sc=Math.min(1,360/img.naturalWidth,160/img.naturalHeight),cv=document.createElement('canvas');cv.width=Math.round(img.naturalWidth*sc);cv.height=Math.round(img.naturalHeight*sc);cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
+ const url=cv.toDataURL('image/png');if(url.length>220000){toast('That logo is too detailed — try a simpler PNG');return}libMut(()=>{LIB.brand=Object.assign(LIB.brand||{},{logo:url})});toast('Logo saved')}catch{toast('Could not read that image')}}
 
 /* ---------- WORKSHEET ---------- */
 function vWS(e){const c=calc(e);const f=FILTER.toLowerCase();
@@ -874,7 +933,7 @@ async function dl(name,data){if(!DL&&STANDALONE){try{const a=document.createElem
  if(!DL){toast('Saving files is not available here — use Copy as CSV instead');return}
  try{await DL.save({filename:name,data});toast('File saved')}catch(err){const c=err&&err.code;if(c==='declined')return;toast(c==='rate_limited'?'A save is already waiting — try again':c==='host_unavailable'?'Open this page in a browser to save files':'Could not save that file')}}
 const fname=(e,ext)=>(e.name||'estimate').replace(/[^\p{L}\p{N} _.-]/gu,'').trim().replace(/\s+/g,' ')+'.'+ext;
-function bqAOA(e,c){c={...c,secs:c.secs.filter(so=>!so.out||so.s.alt)};const rows=[[e.name],['Client',e.client||''],['Location',e.loc||''],['Date',e.date],['Prepared as',e.mode==='qs'?'QS pre-tender estimate':'Contractor bid'],[],['Item','Description','Qty','Unit','Rate (J$)','Amount (J$)']];
+function bqAOA(e,c){c={...c,secs:c.secs.filter(so=>!so.out||so.s.alt)};const BR=LIB.brand||{};const rows=[...(BR.company?[[BR.company+(BR.preparedBy?' — prepared by '+BR.preparedBy:'')]]:[]),[e.name],['Client',e.client||''],['Location',e.loc||''],['Date',e.date],['Prepared as',e.mode==='qs'?'QS pre-tender estimate':'Contractor bid'],[],['Item','Description','Qty','Unit','Rate (J$)','Amount (J$)']];
  for(const so of c.secs){rows.push(['',so.s.name.toUpperCase()+(so.out?' (ALTERNATIVE — NOT INCLUDED IN TOTAL)':so.s.alt?' (ALTERNATIVE — INCLUDED)':'')]);for(const r of so.rows){if(r.hd)rows.push([r.it.ref||'',r.it.desc]);else rows.push([r.it.ref||'',r.it.desc,rnd(r.q,3),r.it.unit,rnd(r.r.T,2),rnd(r.amt,2)])}rows.push(['','Total carried to summary','','','',rnd(so.amt,2)],[])}return rows}
 function sumAOA(e,c){const r=[['GENERAL SUMMARY'],[],['Section','Amount (J$)']];const altR=e.sections.filter(s=>s.alt&&!s.alt.on).map(s=>[`Alternative (not included): ${s.name}`,rnd(altDelta(e,s.id),2)]);c.secs.filter(so=>!so.out).forEach(so=>r.push([so.s.name,rnd(so.amt,2)]));r.push(['Net measured work',rnd(c.direct,2)]);
  [['prel','Preliminaries'],['oh','Overheads'],['prof','Profit']].forEach(([k,l])=>{if(num(e.mk[k]))r.push([`${l} ${num(e.mk[k])}%`,rnd(c[k],2)])});if(c.ps)r.push(['Provisional & PC sums',rnd(c.ps,2)]);
@@ -896,8 +955,8 @@ function numWords(n){n=Math.round(n*100)/100;const ones=['','one','two','three',
  const sc=[[1e9,'billion'],[1e6,'million'],[1e3,'thousand']];let d=Math.floor(n),c=Math.round((n-d)*100),parts=[];
  for(const[v,l]of sc){if(d>=v){parts.push(h(Math.floor(d/v))+' '+l);d%=v}}if(d)parts.push((parts.length&&d<100?'and ':'')+h(d));
  let w=(parts.join(' ')||'zero')+' Jamaican dollars';if(c)w+=' and '+h(c)+' cents';return w.charAt(0).toUpperCase()+w.slice(1)}
-function reportHTML(e){const c=calc(e),qs=e.mode==='qs',m=e.mk;
- const hdr=`<div class="hdr"><b>${esc(e.name)}</b><span>${esc([e.client,e.loc].filter(Boolean).join(' · '))}</span></div>`;
+function reportHTML(e){const c=calc(e),qs=e.mode==='qs',m=e.mk,BR=LIB.brand||{};
+ const hdr=`<div class="hdr"><span><b>${esc(e.name)}</b>${e.client?' · '+esc(e.client):''}</span><span>${esc(BR.company||'')}</span></div>`;
  const bills=c.secs.filter(so=>!so.out||so.s.alt).map((so,bi)=>`<section class="bill">${hdr}<h2>${esc(so.s.name)}${so.out?' — alternative, not included in the sum':so.s.alt?' — alternative (included)':''}</h2><table><thead><tr><th style="width:44px">Item</th><th>Description</th><th style="width:56px">Unit</th><th class="n" style="width:70px">Qty</th><th class="n" style="width:96px">Rate</th><th class="n" style="width:110px">Amount J$</th></tr></thead><tbody>
   ${so.rows.map(r=>r.hd?`<tr><td>${esc(r.it.ref||'')}</td><td colspan="5"><i>${esc(r.it.desc)}</i></td></tr>`:`<tr><td>${esc(r.it.ref||'')}</td><td>${esc(r.it.desc)}${r.it.kind==='ps'?' <b>(Provisional sum)</b>':r.it.kind==='pc'?` <b>(PC sum + ${num(r.it.pcp)}% profit & attendance)</b>`:''}</td><td>${esc(r.it.unit)}</td><td class="n">${r.it.kind?'':qf(rnd(r.q,3))}</td><td class="n">${r.it.kind?'':money(r.r.T)}</td><td class="n">${money(r.amt)}</td></tr>`).join('')}
   </tbody><tfoot><tr><td></td><td colspan="4"><b>Total of ${esc(so.s.name)} carried to Summary</b></td><td class="n"><b>${money(so.amt)}</b></td></tr></tfoot></table></section>`).join('');
@@ -911,9 +970,9 @@ function reportHTML(e){const c=calc(e),qs=e.mode==='qs',m=e.mk;
   <tr class="tot"><td></td><td>${qs?'ESTIMATED CONTRACT SUM':'TENDER SUM'} carried to ${qs?'Estimate':'Form of Tender'}</td><td class="n">${money(c.total)}</td></tr></tbody></table>
   <p class="words"><b>Amount in words:</b> ${esc(numWords(c.total))}</p>
   ${e.sections.some(s=>s.alt&&!s.alt.on)?`<h2 style="margin-top:22px">Alternatives (not included above)</h2><table><tbody>${e.sections.filter(s=>s.alt&&!s.alt.on).map(s=>{const dl=altDelta(e,s.id);return `<tr><td>${esc(s.name)}${s.alt.rep?' — instead of '+esc(altName(e,s)):' — extra option'}</td><td class="n">${dl>=0?'Add':'Omit'} J$${money(Math.abs(dl))}</td></tr>`}).join('')}</tbody></table>`:''}
-  ${qs?`<div class="sig"><div>Prepared by (Quantity Surveyor)<br><br>______________________________</div><div>Checked by (Project Manager)<br><br>______________________________</div><div>Date<br><br>______________________________</div></div>`
+  ${qs?`<div class="sig"><div>Prepared by${BR.preparedBy?': '+esc(BR.preparedBy):' (Quantity Surveyor)'}<br><br>______________________________</div><div>Checked by (Project Manager)<br><br>______________________________</div><div>Date<br><br>______________________________</div></div>`
   :`<div class="sig"><div>Signature of tenderer<br><br>______________________________</div><div>Name & position<br><br>______________________________</div><div>Company stamp & date<br><br>______________________________</div></div><div class="sig"><div>Witness<br><br>______________________________</div><div>Address<br><br>______________________________</div><div></div></div>`}</section>`;
- const cover=`<section class="cover"><div class="k">${qs?'Pre-tender estimate':'Priced bill of quantities'}</div><h1>${esc(e.name)}</h1><p>${esc(e.client||'')}</p><p>${esc(e.loc||'')}</p><p>${esc(dstr(Date.parse(e.date)||Date.now()))}</p>${num(e.dur)?`<p>Contract period: ${qf(e.dur)} weeks</p>`:''}<div class="big">J$${money(c.total)}</div><p class="words">${esc(numWords(c.total))}</p><p class="f">Prepared with TALLYMARK</p></section>`;
+ const cover=`<section class="cover">${BR.logo?`<img src="${BR.logo}" alt="" style="max-width:240px;max-height:100px;align-self:flex-start;margin-bottom:24px">`:''}<div class="k">${qs?'Pre-tender estimate':'Priced bill of quantities'}</div><h1>${esc(e.name)}</h1><p>${esc(e.client||'')}</p><p>${esc(e.loc||'')}</p><p>${esc(dstr(Date.parse(e.date)||Date.now()))}</p>${num(e.dur)?`<p>Contract period: ${qf(e.dur)} weeks</p>`:''}<div class="big">J$${money(c.total)}</div><p class="words">${esc(numWords(c.total))}</p><div class="f">${BR.company?`<b>${esc(BR.company)}</b><br>`:''}${[BR.address,BR.phone,BR.email].filter(Boolean).map(esc).join(' · ')}${BR.preparedBy?`<br>Prepared by ${esc(BR.preparedBy)}`:''}<br><span style="font-size:10px;color:#999">Prepared with TALLYMARK</span></div></section>`;
  return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(e.name)} — ${qs?'Estimate':'Tender'}</title><style>
   @page{size:letter;margin:14mm 12mm}body{font:11.5px/1.4 Arial,Helvetica,sans-serif;color:#111;margin:0 auto;max-width:900px;padding:16px}
   .cover{min-height:90vh;display:flex;flex-direction:column;justify-content:center;border-left:10px solid #0b8a5a;padding-left:28px}.cover h1{font-size:34px;margin:6px 0 10px}.cover .k{text-transform:uppercase;letter-spacing:.08em;color:#086b45;font-weight:700}.cover .big{font-size:30px;font-weight:800;margin:26px 0 4px}.cover .f{margin-top:40px;color:#777}
@@ -921,7 +980,7 @@ function reportHTML(e){const c=calc(e),qs=e.mode==='qs',m=e.mk;
   h2{font-size:15px;margin:0 0 8px;text-transform:uppercase;color:#086b45}table{width:100%;border-collapse:collapse}th{text-align:left;font-size:10.5px;border-top:1.5px solid #111;border-bottom:1.5px solid #111;padding:4px 5px}
   td{padding:3px 5px;border-bottom:1px solid #e3e3e3;vertical-align:top}.n{text-align:right;white-space:nowrap}thead{display:table-header-group}tfoot td{border-top:1.5px solid #111;border-bottom:0}tr{break-inside:avoid}
   .st td{font-weight:700;border-top:1px solid #111}.tot td{font-weight:800;font-size:13px;border-top:2px solid #111;border-bottom:2px solid #111}.words{margin:12px 0}
-  .sig{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:34px}@media screen{.bill{margin-top:40px}}</style></head><body>${cover}${bills}${summary}</body></html>`}
+  .sig{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:34px}.foot{margin-top:28px;font-size:10px;color:#666;border-top:1px solid #ccc;padding-top:6px}@media screen{.bill{margin-top:40px}}</style></head><body>${cover}${bills}${summary}${BR.footer?`<div class="foot">${esc(BR.footer)}</div>`:''}</body></html>`}
 function exportMenu(){const e=est();openModal('Export',`<p class="mut">${(DL||STANDALONE)?'Choose a file. Excel includes the summary, the priced bill, every rate build-up used'+(e.tenders.length?' and the tender comparison':'')+'.':'Saving files is not available in this view, but you can copy the bill as CSV and paste it into Excel.'}</p>
  <div class="g2">${(DL||STANDALONE)?`<button class="btn pri" data-x="xlsx">Excel workbook (.xlsx)</button><button class="btn" data-x="html">Printable bills & tender summary (.html)</button><button class="btn" data-x="csv">Bill as CSV</button><button class="btn" data-x="json">This estimate (.json)</button>`:''}<button class="btn" data-x="copy">Copy bill as CSV</button></div>`,m=>{
  m.body.addEventListener('click',async ev=>{const x=ev.target.dataset.x;if(!x)return;const c=calc(e);
@@ -929,46 +988,22 @@ function exportMenu(){const e=est();openModal('Export',`<p class="mut">${(DL||ST
   else{try{await navigator.clipboard.writeText(csvOf(bqAOA(e,c)).replace(/,/g,'\t'));toast('Copied — paste into Excel')}catch{toast('Copy was blocked by the browser')}}})})}
 
 /* ---------- account (Supabase) ---------- */
-function acctModal(){const c=sbCfg();
- if(!c.url||!c.key||!SB)return cloudSettings();
- if(SBUSER)return openModal('Account',`<p>Signed in as <b>${esc(SBUSER.email||'')}</b></p><p class="mut">${esc(SYNC)}${LASTSYNC?` · last synced ${new Date(LASTSYNC).toLocaleTimeString()}`:''}</p>${LASTERR?`<p class="unp" style="font-size:13px">Supabase said: ${esc(LASTERR)}</p>`:''}
-  <p class="mut" style="font-size:13px">Your estimates, cost library and rate bank are saved to your private cloud space. Sign in with the same email on any computer to see them.</p>
-  <div class="row"><button class="btn" data-x="sync">Sync now</button><button class="btn" data-x="out">Sign out</button><button class="btn dng" data-x="wipe">Sign out and clear this computer</button></div>`,m=>{
-  m.body.addEventListener('click',async ev=>{const x=ev.target.dataset.x;if(!x)return;
-   if(x==='sync'){await cloudMerge();m.close();toast('Synced')}
-   else{await SB.auth.signOut().catch(()=>{});SBUSER=null;UID=null;
-    if(x==='wipe'){Object.keys(ESTS).forEach(id=>LS.del('e.'+id));ESTS={};LS.del('lib');LS.del('bank');LS.set('seeded',1);LIB=seedLib();BANK=[];BANKU=0;idx();writeIndex();CUR=null;VIEW='home'}
-    m.close();setSync('Not signed in — saved on this device');render();toast(x==='wipe'?'Signed out and cleared this computer':'Signed out')}})});
- openModal('Sign in to TALLYMARK',`<p class="mut">Sign in to save your estimates to the cloud and open them on any computer.</p>
-  <label class="f">Email<input id="sbEmail" type="email" autocomplete="username"></label><label class="f">Password<input id="sbPass" type="password" autocomplete="current-password"></label>
-  <div id="sbMsg" class="mut" style="font-size:14px"></div><button class="btn sm" data-x="cfg" style="justify-self:start">Cloud settings</button>`,m=>{
-  m.body.addEventListener('click',ev=>{if(ev.target.dataset.x==='cfg'){m.close();cloudSettings()}});
-  m.body.addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();$('[data-b="0"]',m.el).click()}})},
-  [{label:'Sign in',primary:true,fn:async m=>{const em=$('#sbEmail').value.trim(),pw=$('#sbPass').value;if(!em||!pw){$('#sbMsg').textContent='Enter your email and password.';return false}
-    $('#sbMsg').innerHTML='<span class="spin"></span> Signing in…';const{data,error}=await SB.auth.signInWithPassword({email:em,password:pw});
-    if(error){$('#sbMsg').textContent=/confirm/i.test(error.message)?'Confirm your email first — check your inbox for the link from Supabase.':'Sign-in failed: '+error.message;return false}
-    SBUSER=data.user;UID=data.user.id;await cloudMerge();toast('Signed in — your work now syncs')}},
-   {label:'Create account',fn:async m=>{const em=$('#sbEmail').value.trim(),pw=$('#sbPass').value;if(!em||pw.length<6){$('#sbMsg').textContent='Use your email and a password of at least 6 characters.';return false}
-    $('#sbMsg').innerHTML='<span class="spin"></span> Creating account…';const{data,error}=await SB.auth.signUp({email:em,password:pw,options:/^https?:$/.test(location.protocol)?{emailRedirectTo:location.origin+location.pathname}:{}});
-    if(error){$('#sbMsg').textContent='Could not create the account: '+error.message;return false}
-    if(data.session){SBUSER=data.user;UID=data.user.id;await cloudMerge();toast('Account created — your work now syncs');return true}
-    $('#sbMsg').textContent='Account created. Open the confirmation email from Supabase and click the link — it brings you back here signed in. If the link opens an error page instead, just come back here and click Sign in.';return false}}])}
 function cloudSettings(){const c=sbCfg();
  openModal('Cloud settings',`<p class="mut">Paste your Supabase project's URL and its public (anon / publishable) key, from Supabase → Project Settings → API. Never paste the secret service-role key.</p>
   <label class="f">Project URL<input id="sbUrl" placeholder="https://xxxx.supabase.co" value="${esc(c.url)}"></label><label class="f">Public key<input id="sbKey" placeholder="eyJ… or sb_publishable_…" value="${esc(c.key)}"></label>`,null,
   [{label:'Save and connect',primary:true,fn:async()=>{const url=$('#sbUrl').value.trim(),key=$('#sbKey').value.trim();
    if(!/^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/i.test(url)){toast('That URL should look like https://xxxx.supabase.co');return false}if(/service_role|sb_secret_/i.test(key)){toast('That is the secret key — use the public anon/publishable key');return false}
-   LS.set('supa',{url:url.replace(/\/$/,''),key});SB=null;SBUSER=null;UID=null;await supaInit();setTimeout(acctModal,50)}}])}
+   LS.set('supa',{url:url.replace(/\/$/,''),key});SB=null;SBUSER=null;UID=null;await supaInit();VIEW='set';render()}}])}
 
 /* ---------- events ---------- */
 const main=$('#main');
 document.addEventListener('click',ev=>{const b=ev.target.closest('[data-act]');if(!b||b.closest('#modal'))return;const a=b.dataset.act,d=b.dataset,e=est();
  const sec=()=>e.sections.find(s=>s.id===d.s);
  switch(a){
- case'view':VIEW=d.v;FILTER='';if(VIEW==='home'||VIEW==='lib')TK.pts=[];render();window.scrollTo(0,0);break;
+ case'view':if(d.v==='bank'){VIEW='lib';LIBTAB='bank'}else{VIEW=d.v;if(d.v==='lib'&&LIBTAB==='bank')LIBTAB='res'}document.body.classList.remove('navopen');FILTER='';if(VIEW==='home'||VIEW==='lib')TK.pts=[];render();window.scrollTo(0,0);break;
  case'newest':askBox('New estimate',[{k:'name',label:'Project name',v:''},{k:'client',label:'Client',v:''},{k:'loc',label:'Location / parish',v:''},{k:'mode',label:'Prepared as',type:'select',v:'contractor',opts:[['contractor','Contractor — pricing a bid'],['qs','QS / client — pre-tender estimate']]},{k:'gfa',label:'Gross floor area m² (optional)',type:'number',v:''},{k:'tpl',label:'Start from',type:'select',v:'blank',opts:Object.entries(TEMPLATES).map(([k,t])=>[k,t.label])}],v=>{
   if(!v.name.trim()){toast('Give the project a name');return false}const n=newEst({name:v.name.trim(),client:v.client,loc:v.loc,mode:v.mode,gfa:num(v.gfa)});n.sections=fromTemplate(v.tpl);if(v.tpl!=='blank'){n.mk.prel=0;n.dur=v.tpl==='newbuild'?26:12}ESTS[n.id]=n;saveEst(n);CUR=n.id;VIEW='ws';render()},'Create');break;
- case'open':CUR=d.id;VIEW='ws';FILTER='';TK.pts=[];render();window.scrollTo(0,0);break;
+ case'open':CUR=d.id;VIEW='ws';document.body.classList.remove('navopen');FILTER='';TK.pts=[];render();window.scrollTo(0,0);break;
  case'dupest':{const o=ESTS[d.id],n=clone(o);n.id=uid();n.name=o.name+' (copy)';n.sample=false;n.created=Date.now();n.revs=[];ESTS[n.id]=n;saveEst(n);render();toast('Duplicated');break}
  case'delest':confirmBox(`Delete “${ESTS[d.id].name}”? This removes it from every device.`,'Delete estimate',()=>{delete ESTS[d.id];LS.del('e.'+d.id);LIB.del=[...(LIB.del||[]),d.id].slice(-500);saveLib();writeIndex();cloud('e_'+d.id,null);if(CUR===d.id)CUR=null;render()});break;
  case'backup':dl('TALLYMARK backup '+today()+'.json',JSON.stringify({forge:1,lib:LIB,bank:BANK,estimates:Object.values(ESTS)}));break;
@@ -1021,7 +1056,17 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-act]');i
   toast('Alternative added below — change its items, then tick "Use this option" to switch the estimate to it')},'Create');break;
  case'rsexport':{if(!window.XLSX){toast('Spreadsheet writer still loading');break}const{rows}=resSched(e);const aoa=[['RESOURCE SCHEDULE — '+e.name],[],['Type','Code','Resource','Quantity','Unit','Rate (J$)','Cost (J$)']];rows.forEach(g=>aoa.push([TY[g.r.type],g.r.code,g.r.name,rnd(g.q,2),g.r.unit,num(g.r.rate),rnd(g.cost,2)]));
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,sheet(aoa,[12,8,44,12,8,12,14]),'Resources');dl(fname(e,'xlsx').replace('.xlsx',' resources.xlsx'),XLSX.write(wb,{bookType:'xlsx',type:'array'}));break}
- case'acct':acctModal();break;
+ case'acct':case'signin':if(STANDALONE&&SB){gateShow('login')}else{VIEW='set';render()}break;
+ case'closeproj':CUR=null;VIEW='home';TK.est=null;render();break;
+ case'syncnow':cloudMerge().then(()=>{toast('Synced');render()});break;
+ case'signout':case'signoutwipe':(async()=>{if(SB)await SB.auth.signOut().catch(()=>{});SBUSER=null;UID=null;
+  if(a==='signoutwipe'){Object.keys(ESTS).forEach(id=>LS.del('e.'+id));ESTS={};LS.del('lib');LS.del('bank');LS.set('seeded',1);LIB=seedLib();BANK=[];BANKU=0;idx();writeIndex();CUR=null;VIEW='home'}
+  try{sessionStorage.removeItem('tm-offline')}catch{}setSync('Not signed in — saved on this device');render();gateShow('login')})();break;
+ case'cloudcfg':cloudSettings();break;
+ case'copysql':navigator.clipboard.writeText(DRAW_SQL).then(()=>toast('Copied — paste it into Supabase → SQL Editor and click Run'),()=>toast('Copy was blocked — the SQL is also in the README on GitHub'));break;
+ case'chkupd':UPD=null;checkUpdate().then(()=>{if(!UPD)toast('You have the latest version')});break;
+ case'logoup':logoUpload();break;
+ case'logodel':libMut(()=>{if(LIB.brand)delete LIB.brand.logo});break;
  case'bankview':bankView(d.s,d.i);break;
  case'bankimport':importSheet('Import priced rates',rows=>{setTimeout(()=>bankMeta('About these rates',{date:today()},x=>{const n=bankAddRows(rows,x);toast(n?`Added ${n} rates to the bank`:'No priced rows found — check the Rate or Amount column');render()}),60)});break;
  case'bidbank':{const b=e.tenders.find(x=>x.id===d.b);bankMeta('Save tender rates',{project:e.name,contractor:b.name,date:e.date,loc:e.loc,src:'tender'},x=>{
@@ -1054,6 +1099,8 @@ main.addEventListener('change',ev=>{const n=ev.target,d=n.dataset,k=d.k,e=est();
  else if(k==='res')libMut(()=>{const r=LIB.resources.find(x=>x.id===d.r);r[d.f]=d.f==='rate'?num(v):v});
  else if(k==='asm')libMut(()=>{AM[ASEL][d.f]=d.f==='mf'?num(v):v});
  else if(k==='esc')libMut(()=>{LIB.esc=num(v)});
+ else if(k==='brand')libMut(()=>{LIB.brand=Object.assign(LIB.brand||{},{[d.f]:v.trim()})});
+ else if(k==='libset')libMut(()=>{LIB[d.f]=num(v)});
  else if(k==='trade')libMut(()=>{LIB.trade=Object.assign(trade(),{[d.f]:num(v)})});
  else if(k==='line')libMut(()=>{const l=AM[ASEL].lines[+d.l];l[d.f]=d.f==='rid'?v:num(v)});
 });
@@ -1074,7 +1121,7 @@ document.addEventListener('keydown',ev=>{if(!$('#modal').hidden)return;const inF
 let RW;window.addEventListener('resize',()=>{clearTimeout(RW);RW=setTimeout(()=>{if(VIEW==='tk'&&TK.zoom===0)render()},200)});
 
 /* ---------- self-update (hosted copy checks for a newer version) ---------- */
-const APPVER='20261206193010';let UPD=null;
+const APPVER='20261206194149';let UPD=null;
 async function checkUpdate(){if(!STANDALONE||!/^https?:$/.test(location.protocol)||UPD)return;
  try{const r=await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(new RegExp('const APP'+'VER=.([0-9]+).'));
   if(m&&m[1]!==APPVER&&m[1]!=='dev'){UPD=m[1];if(document.hidden){location.replace(location.pathname+'?v='+UPD);return}
@@ -1087,10 +1134,10 @@ setInterval(checkUpdate,5*60*1000);setTimeout(checkUpdate,3000);
 /* ---------- render ---------- */
 let RT;function render(){clearTimeout(RT);RT=setTimeout(doRender,0)}
 function doRender(){const a=document.activeElement,fk=a&&a.dataset?a.dataset.fk:null;let sel=null;try{if(fk&&a.selectionStart!=null)sel=[a.selectionStart,a.selectionEnd]}catch{}
- const sx=window.scrollX,sy=window.scrollY,e=est();if(!['home','lib'].includes(VIEW)&&!e)VIEW='home';
+ const sx=window.scrollX,sy=window.scrollY,e=est();if(!['home','lib','set'].includes(VIEW)&&!e)VIEW='home';
  const tw=$('#tkWrap'),ts=tw?[tw.scrollLeft,tw.scrollTop]:null;
  $('#nav').innerHTML=navHTML(e);
- try{main.innerHTML=VIEW==='home'?vHome():VIEW==='lib'?vLib():VIEW==='ws'?vWS(e):VIEW==='tk'?vTK(e):VIEW==='sum'?vSum(e):VIEW==='rs'?vRS(e):vTD(e)}catch(err){console.error(err);main.innerHTML=`<section class="band"><h2>Something went wrong drawing this view.</h2><p class="mut">${esc(err&&err.message)}</p><button class="btn" data-act="view" data-v="home">Back to estimates</button></section>`}
+ try{main.innerHTML=VIEW==='home'?vHome():VIEW==='set'?vSet():VIEW==='lib'?vLib():VIEW==='ws'?vWS(e):VIEW==='tk'?vTK(e):VIEW==='sum'?vSum(e):VIEW==='rs'?vRS(e):vTD(e)}catch(err){console.error(err);main.innerHTML=`<section class="band"><h2>Something went wrong drawing this view.</h2><p class="mut">${esc(err&&err.message)}</p><button class="btn" data-act="view" data-v="home">Back to Home</button></section>`}
  if(VIEW==='tk'){tkPaint().then(()=>{const w=$('#tkWrap');if(w&&ts){w.scrollLeft=ts[0];w.scrollTop=ts[1]}})}
  if(fk){const n=main.querySelector(`[data-fk="${CSS.escape(fk)}"]`);if(n){n.focus({preventScroll:true});if(sel)try{n.setSelectionRange(...sel)}catch{}}}
  window.scrollTo(sx,sy);LS.set('view',{VIEW,CUR})}
@@ -1117,14 +1164,44 @@ async function cloudMerge(){if(!cloudOn())return;setSync('Syncing…');
   if(cu>BANKU&&set.length===(set[0].of||set.length)){try{BANK=set.flatMap(x=>JSON.parse(x.j));BANKU=cu;LS.set('bank',{u:BANKU,e:BANK});BMC.clear()}catch{}}else if(BANKU>cu)bankCloud()}
  else if(BANK.length)bankCloud();
  if(CUR&&!ESTS[CUR]){CUR=null;VIEW='home'}writeIndex();idx();libUpgrade();setSync(SB?'Synced · '+(SBUSER&&SBUSER.email||'cloud'):'Synced to your account');render()}
+/* ---------- opening screen + sign-in gate ---------- */
+const GATE={auth:!STANDALONE,splash:false,mode:'login'};
+function gateHide(){const g=$('#gate');if(g)g.hidden=true}
+function gateShow(mode){GATE.mode=mode||'login';const g=$('#gate');if(!g)return;g.hidden=false;
+ const head=`<div class="gl">${LOGO}TALLYMARK</div>`;
+ if(mode==='wait'){g.innerHTML=`<div class="gsplash">${LOGO}<h1>TALLYMARK</h1><p>CONNECTING TO YOUR ACCOUNT…</p><div class="gbar"><i></i></div></div>`;return}
+ if(mode==='recover'){g.innerHTML=`<form class="gcard" id="gForm">${head}<h2>Set a new password</h2><label class="f">New password<input id="gPass" type="password" autocomplete="new-password" minlength="6" required></label><div id="gMsg" class="mut" style="font-size:14px"></div><button class="btn pri" type="submit">Save password</button></form>`;
+  $('#gForm').onsubmit=async ev=>{ev.preventDefault();const pw=$('#gPass').value;if(pw.length<6){$('#gMsg').textContent='Use at least 6 characters.';return}const{error}=await SB.auth.updateUser({password:pw});if(error){$('#gMsg').textContent=error.message;return}toast('Password updated');gateHide()};return}
+ const create=mode==='create';
+ g.innerHTML=`<form class="gcard" id="gForm" novalidate>${head}<h2>${create?'Create your account':'Sign in'}</h2><p class="mut" style="margin:-6px 0 0;font-size:14px">${create?'Your estimates, drawings and rates are kept private to your account.':'Welcome back. Your work syncs to every computer you sign in on.'}</p>
+  <label class="f">Email<input id="gEmail" type="email" autocomplete="username" required></label><label class="f">Password<input id="gPass" type="password" autocomplete="${create?'new-password':'current-password'}" required></label>
+  <div id="gMsg" class="mut" style="font-size:14px"></div><button class="btn pri" type="submit">${create?'Create account':'Sign in'}</button>
+  <div class="row" style="justify-content:space-between"><button class="glink" type="button" data-g="${create?'login':'create'}">${create?'I already have an account':'Create an account'}</button>${create?'':'<button class="glink" type="button" data-g="forgot">Forgot password?</button>'}</div>
+  <button class="glink" type="button" data-g="offline" style="color:var(--mut)">Work on this computer only, without signing in</button></form>`;
+ setTimeout(()=>{const x=$('#gEmail');if(x)x.focus()},50);
+ g.querySelectorAll('[data-g]').forEach(b=>b.onclick=async()=>{const k=b.dataset.g;
+  if(k==='offline'){try{sessionStorage.setItem('tm-offline','1')}catch{}gateHide();return}
+  if(k==='forgot'){const em=$('#gEmail').value.trim();if(!em){$('#gMsg').textContent='Type your email above first, then click Forgot password.';return}const{error}=await SB.auth.resetPasswordForEmail(em,/^https?:$/.test(location.protocol)?{redirectTo:location.origin+location.pathname}:{});$('#gMsg').textContent=error?error.message:'Check your email for a link to reset your password.';return}
+  gateShow(k)});
+ $('#gForm').onsubmit=async ev=>{ev.preventDefault();const em=$('#gEmail').value.trim(),pw=$('#gPass').value,msg=$('#gMsg');if(!em||!pw){msg.textContent='Enter your email and password.';return}
+  if(create&&pw.length<6){msg.textContent='Use a password of at least 6 characters.';return}msg.innerHTML=`<span class="spin"></span> ${create?'Creating your account…':'Signing in…'}`;
+  if(create){const{data,error}=await SB.auth.signUp({email:em,password:pw,options:/^https?:$/.test(location.protocol)?{emailRedirectTo:location.origin+location.pathname}:{}});if(error){msg.textContent=error.message;return}
+   if(!data.session){msg.textContent='Account created. Open the confirmation email, click the link, then sign in here.';gateShow('login');$('#gMsg').textContent='Account created — confirm your email, then sign in.';return}SBUSER=data.user;UID=data.user.id}
+  else{const{data,error}=await SB.auth.signInWithPassword({email:em,password:pw});if(error){msg.textContent=/confirm/i.test(error.message)?'Confirm your email first — check your inbox.':/invalid/i.test(error.message)?'Wrong email or password.':error.message;return}SBUSER=data.user;UID=data.user.id}
+  gateHide();await cloudMerge();toast('Signed in')}}
+function gateNext(){if(!GATE.splash)return;if(!STANDALONE||!sbCfg().url||!SB&&GATE.auth){gateHide();return}if(!GATE.auth){gateShow('wait');return}
+ let off=false;try{off=sessionStorage.getItem('tm-offline')==='1'}catch{}if(SBUSER||off){gateHide();return}gateShow('login')}
 function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
-async function supaInit(){const c=sbCfg();if(!c.url||!c.key){setSync('Saved on this device');render();return}
+async function supaInit(){const c=sbCfg();if(!c.url||!c.key){GATE.auth=true;gateNext();setSync('Saved on this device');render();return}
  try{if(!window.supabase)await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js');SB=window.supabase.createClient(c.url,c.key,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'forge-auth'}})}
- catch{SB=null;setSync('Cloud library failed to load — saved on this device');render();return}
- try{const{data}=await SB.auth.getSession();if(data&&data.session){SBUSER=data.session.user;UID=SBUSER.id;await cloudMerge()}else{setSync('Not signed in — saved on this device');render()}}catch{setSync('Offline — saved on this device');render()}
- SB.auth.onAuthStateChange((ev,ses)=>{if(ev==='SIGNED_OUT'){SBUSER=null;UID=null;setSync('Not signed in — saved on this device');render()}else if(ses&&ses.user&&(!SBUSER||ses.user.id!==SBUSER.id)){SBUSER=ses.user;UID=ses.user.id;cloudMerge()}})}
+ catch{SB=null;GATE.auth=true;gateNext();setSync('Cloud library failed to load — saved on this device');render();return}
+ try{const{data}=await SB.auth.getSession();GATE.auth=true;if(data&&data.session){SBUSER=data.session.user;UID=SBUSER.id;gateNext();await cloudMerge()}else{gateNext();setSync('Not signed in — saved on this device');render()}}catch{GATE.auth=true;gateNext();setSync('Offline — saved on this device');render()}
+ SB.auth.onAuthStateChange((ev,ses)=>{if(ev==='PASSWORD_RECOVERY'){gateShow('recover');return}if(ev==='SIGNED_OUT'){SBUSER=null;UID=null;setSync('Not signed in — saved on this device');render()}else if(ses&&ses.user&&(!SBUSER||ses.user.id!==SBUSER.id)){SBUSER=ses.user;UID=ses.user.id;cloudMerge()}})}
 window.addEventListener('focus',()=>{if(cloudOn()&&Date.now()-LASTSYNC>30000)cloudMerge()});
 if(STANDALONE&&location.protocol==='https:'&&'serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
+{const g=$('#gate');if(g){g.innerHTML=`<div class="gsplash">${LOGO}<h1>TALLYMARK</h1><p>ESTIMATING · TAKEOFF · RATECHECK</p><div class="gbar"><i></i></div></div>`}
+ setTimeout(()=>{GATE.splash=true;gateNext()},matchMedia('(prefers-reduced-motion: reduce)').matches?300:1400)}
+$('#menuBtn').addEventListener('click',ev=>{ev.stopPropagation();document.body.classList.toggle('navopen')});document.addEventListener('click',ev=>{if(document.body.classList.contains('navopen')&&!ev.target.closest('.side'))document.body.classList.remove('navopen')},true);$('#mbarBrand').innerHTML=LOGO+'TALLYMARK';
 if(STANDALONE)supaInit();
 (async()=>{if(STANDALONE)return;
  try{DL=await claude.use('downloads')}catch{}try{AI=await claude.use('sample')}catch{}render();
