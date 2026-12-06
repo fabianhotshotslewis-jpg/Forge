@@ -772,6 +772,17 @@ document.addEventListener('keydown',ev=>{if(!$('#modal').hidden)return;const inF
  if(VIEW==='tk'&&!inField){if(ev.key==='Enter'&&TK.pts.length){ev.preventDefault();tkFinish()}if(ev.key==='Escape'&&TK.pts.length){TK.pts=[];tkOverlay()}}});
 let RW;window.addEventListener('resize',()=>{clearTimeout(RW);RW=setTimeout(()=>{if(VIEW==='tk'&&TK.zoom===0)render()},200)});
 
+/* ---------- self-update (hosted copy checks for a newer version) ---------- */
+const APPVER='20261206174922';let UPD=null;
+async function checkUpdate(){if(!STANDALONE||!/^https?:$/.test(location.protocol)||UPD)return;
+ try{const r=await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(new RegExp('const APP'+'VER=.([0-9]+).'));
+  if(m&&m[1]!==APPVER&&m[1]!=='dev'){UPD=m[1];if(document.hidden){location.replace(location.pathname+'?v='+UPD);return}
+   const bar=document.createElement('div');bar.id='updbar';bar.style.cssText='position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:70;background:var(--ink);color:var(--bg);padding:10px 12px 10px 16px;border-radius:12px;display:flex;gap:12px;align-items:center;font-weight:600;box-shadow:0 8px 30px #0004;max-width:94vw';
+   bar.innerHTML='<span>A new version of FORGE is ready.</span><button class="btn pri sm" id="updgo">Update now</button>';document.body.appendChild(bar);
+   $('#updgo').onclick=()=>location.replace(location.pathname+'?v='+UPD)}}catch{}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&UPD)location.replace(location.pathname+'?v='+UPD);else if(!document.hidden)checkUpdate()});
+setInterval(checkUpdate,5*60*1000);setTimeout(checkUpdate,3000);
+
 /* ---------- render ---------- */
 let RT;function render(){clearTimeout(RT);RT=setTimeout(doRender,0)}
 function doRender(){const a=document.activeElement,fk=a&&a.dataset?a.dataset.fk:null;let sel=null;try{if(fk&&a.selectionStart!=null)sel=[a.selectionStart,a.selectionEnd]}catch{}
