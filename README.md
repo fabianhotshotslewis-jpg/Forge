@@ -13,3 +13,23 @@ The whole app is a single file, `index.html`, served by GitHub Pages.
 - **Opened as the Claude artifact:** estimates also sync to your Claude account, and AI assist is available.
 
 Starter prices in the cost library are samples. Replace them with current supplier and labour rates.
+
+## Cloud saving (Supabase)
+Run this once in Supabase → SQL Editor → New query:
+
+```sql
+create table if not exists public.forge_docs (
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  key text not null,
+  d jsonb not null,
+  updated_at timestamptz not null default now(),
+  primary key (user_id, key)
+);
+alter table public.forge_docs enable row level security;
+create policy "forge own select" on public.forge_docs for select using (auth.uid() = user_id);
+create policy "forge own insert" on public.forge_docs for insert with check (auth.uid() = user_id);
+create policy "forge own update" on public.forge_docs for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
+create policy "forge own delete" on public.forge_docs for delete using (auth.uid() = user_id);
+```
+
+Each signed-in person can read and write only their own rows.

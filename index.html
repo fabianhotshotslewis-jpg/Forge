@@ -250,7 +250,7 @@ const UNDO={},TM={},Q={};
 /* rate bank: real rates from past BQs, tenders and claims */
 let BANK=[],BANKU=0,BANKCH=0;const BT=new Map(),BMC=new Map();
 function bankSave(){BANKU=Date.now();BMC.clear();LS.set('bank',{u:BANKU,e:BANK});clearTimeout(TM.bank);TM.bank=setTimeout(bankCloud,1500)}
-function bankCloud(){if(!DB||!UID)return;const N=600,n=Math.ceil(BANK.length/N);for(let i=0;i<n;i++)cloud('bank_'+i,{j:JSON.stringify(BANK.slice(i*N,(i+1)*N)),u:BANKU,i,of:n});for(let i=n;i<BANKCH;i++)cloud('bank_'+i,null);BANKCH=n}
+function bankCloud(){if(!cloudOn())return;const N=600,n=Math.ceil(BANK.length/N);for(let i=0;i<n;i++)cloud('bank_'+i,{j:JSON.stringify(BANK.slice(i*N,(i+1)*N)),u:BANKU,i,of:n});for(let i=n;i<BANKCH;i++)cloud('bank_'+i,null);BANKCH=n}
 const upliftU=e=>(1+num(e.mk.oh)/100)*(1+num(e.mk.prof)/100);
 function bankStats(desc,unit){const key=desc+'|'+unit;if(BMC.has(key))return BMC.get(key);const u=normU(unit),A=toks(desc);let out=null;
  if(A.size&&BANK.length){const esc=num(LIB.esc??5)/100,now=Date.now(),hits=[];
@@ -262,14 +262,24 @@ function bankStats(desc,unit){const key=desc+'|'+unit;if(BMC.has(key))return BMC
 function idx(){RM={};AM={};LIB.resources.forEach(r=>RM[r.id]=r);LIB.assemblies.forEach(a=>AM[a.id]=a)}
 const est=()=>ESTS[CUR]||null;
 const writeIndex=()=>LS.set('index',Object.keys(ESTS));
-const col=()=>DB.collection('data/users/'+UID);
+/* cloud: Claude account store inside claude.ai, Supabase (with logins) everywhere else */
+const SUPA_URL='',SUPA_KEY='';
+let SB=null,SBUSER=null,LASTSYNC=0;
+const sbCfg=()=>{const o=LS.get('supa')||{};return{url:(o.url||SUPA_URL).trim(),key:(o.key||SUPA_KEY).trim()}};
+const sbErr=e=>({code:(e&&(e.code==='42501'||/permission|row-level|JWT|not authorized/i.test(e.message||'')))?'denied':'unavailable',message:e&&e.message});
+function supaCol(){return{
+ get:async()=>{const{data,error}=await SB.from('forge_docs').select('key,d');if(error)throw sbErr(error);return{docs:(data||[]).map(r=>({id:r.key,exists:true,data:()=>r.d}))}},
+ doc:k=>({set:async o=>{const{error}=await SB.from('forge_docs').upsert({user_id:UID,key:k,d:o,updated_at:new Date().toISOString()},{onConflict:'user_id,key'});if(error)throw sbErr(error)},
+  delete:async()=>{const{error}=await SB.from('forge_docs').delete().eq('user_id',UID).eq('key',k);if(error)throw sbErr(error)}})}}
+const col=()=>SB?supaCol():DB.collection('data/users/'+UID);
+const cloudOn=()=>!!((DB||SB)&&UID);
 function setSync(t){const s=$('#sync');if(s)s.textContent=t;SYNC=t}let SYNC='Saved on this device';
-function cloud(key,obj){if(!DB||!UID)return;const q=Q[key]||(Q[key]={busy:false,next:undefined});q.next=obj;if(!q.busy)flush(key)}
-async function flush(key){const q=Q[key];q.busy=true;setSync('Saving…');
- while(q.next!==undefined){const o=q.next;q.next=undefined;
-  try{if(o===null)await col().doc(key).delete();else await col().doc(key).set(o);setSync('Saved to cloud')}
-  catch(err){if(err&&err.code==='unavailable'&&q.next===undefined){q.next=o;await new Promise(r=>setTimeout(r,1500+Math.random()*1500));continue}
-   setSync(err&&err.code==='quota_exceeded'?'Cloud storage full — saved on this device':'Saved on this device')}}
+function cloud(key,obj){if(!cloudOn())return;const q=Q[key]||(Q[key]={busy:false,next:undefined});q.next=obj;if(!q.busy)flush(key)}
+async function flush(key){const q=Q[key];q.busy=true;setSync('Saving…');let tries=0;
+ while(q.next!==undefined){const o=q.next;q.next=undefined;if(!cloudOn())break;
+  try{if(o===null)await col().doc(key).delete();else await col().doc(key).set(o);setSync('Saved to cloud');tries=0}
+  catch(err){if(err&&err.code==='unavailable'&&q.next===undefined&&tries++<6){q.next=o;await new Promise(r=>setTimeout(r,1500*tries+Math.random()*1500));continue}
+   setSync(err&&err.code==='quota_exceeded'?'Cloud storage full — saved on this device':err&&err.code==='denied'?'Cloud refused the save — sign in again':'Offline — saved on this device')}}
  q.busy=false}
 const pack=e=>({j:JSON.stringify(e),u:e.upd,n:e.name});
 function saveEst(e){e.upd=Date.now();LS.set('e.'+e.id,e);writeIndex();clearTimeout(TM[e.id]);
@@ -326,7 +336,7 @@ const LOGO=`<svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor
 function navHTML(e){const T=(v,l)=>`<button class="tab" data-act="view" data-v="${v}" aria-current="${VIEW===v}">${l}</button>`;
  return `<button class="brand" data-act="view" data-v="home" aria-label="FORGE home">${LOGO}FORGE</button>
  ${e?`<span class="ename" title="${esc(e.name)}">${esc(e.name)}</span><div class="tabs">${T('ws','Worksheet')}${T('tk','Takeoff')}${T('sum','Summary')}${T('td',e.mode==='qs'?'Tenders':'Sub quotes')}</div>`:''}
- <div class="navr"><span class="sync" id="sync">${esc(SYNC)}</span>${T('home','Estimates')}${T('lib','Cost library')}</div>`}
+ <div class="navr"><span class="sync" id="sync">${esc(SYNC)}</span>${T('home','Estimates')}${T('lib','Cost library')}${STANDALONE?`<button class="btn sm ${SBUSER?'':'pri'}" data-act="acct">${SBUSER?'Account':'Sign in'}</button>`:''}</div>`}
 
 /* ---------- HOME ---------- */
 function vHome(){const list=Object.values(ESTS).sort((a,b)=>b.upd-a.upd);const tots=list.map(e=>[e,calc(e)]);const pipe=tots.reduce((a,[,c])=>a+c.total,0);
@@ -635,6 +645,38 @@ function exportMenu(){const e=est();openModal('Export',`<p class="mut">${(DL||ST
   if(x==='xlsx')exportXLSX(e);else if(x==='html')dl(fname(e,'html'),reportHTML(e));else if(x==='csv')dl(fname(e,'csv'),csvOf(bqAOA(e,c)));else if(x==='json')dl(fname(e,'json'),JSON.stringify({forge:1,estimates:[e]},null,1));
   else{try{await navigator.clipboard.writeText(csvOf(bqAOA(e,c)).replace(/,/g,'\t'));toast('Copied — paste into Excel')}catch{toast('Copy was blocked by the browser')}}})})}
 
+/* ---------- account (Supabase) ---------- */
+function acctModal(){const c=sbCfg();
+ if(!c.url||!c.key||!SB)return cloudSettings();
+ if(SBUSER)return openModal('Account',`<p>Signed in as <b>${esc(SBUSER.email||'')}</b></p><p class="mut">${esc(SYNC)}${LASTSYNC?` · last synced ${new Date(LASTSYNC).toLocaleTimeString()}`:''}</p>
+  <p class="mut" style="font-size:13px">Your estimates, cost library and rate bank are saved to your private cloud space. Sign in with the same email on any computer to see them.</p>
+  <div class="row"><button class="btn" data-x="sync">Sync now</button><button class="btn" data-x="out">Sign out</button><button class="btn dng" data-x="wipe">Sign out and clear this computer</button></div>`,m=>{
+  m.body.addEventListener('click',async ev=>{const x=ev.target.dataset.x;if(!x)return;
+   if(x==='sync'){await cloudMerge();m.close();toast('Synced')}
+   else{await SB.auth.signOut().catch(()=>{});SBUSER=null;UID=null;
+    if(x==='wipe'){Object.keys(ESTS).forEach(id=>LS.del('e.'+id));ESTS={};LS.del('lib');LS.del('bank');LS.set('seeded',1);LIB=seedLib();BANK=[];BANKU=0;idx();writeIndex();CUR=null;VIEW='home'}
+    m.close();setSync('Not signed in — saved on this device');render();toast(x==='wipe'?'Signed out and cleared this computer':'Signed out')}})});
+ openModal('Sign in to FORGE',`<p class="mut">Sign in to save your estimates to the cloud and open them on any computer.</p>
+  <label class="f">Email<input id="sbEmail" type="email" autocomplete="username"></label><label class="f">Password<input id="sbPass" type="password" autocomplete="current-password"></label>
+  <div id="sbMsg" class="mut" style="font-size:14px"></div><button class="btn sm" data-x="cfg" style="justify-self:start">Cloud settings</button>`,m=>{
+  m.body.addEventListener('click',ev=>{if(ev.target.dataset.x==='cfg'){m.close();cloudSettings()}});
+  m.body.addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();$('[data-b="0"]',m.el).click()}})},
+  [{label:'Sign in',primary:true,fn:async m=>{const em=$('#sbEmail').value.trim(),pw=$('#sbPass').value;if(!em||!pw){$('#sbMsg').textContent='Enter your email and password.';return false}
+    $('#sbMsg').innerHTML='<span class="spin"></span> Signing in…';const{data,error}=await SB.auth.signInWithPassword({email:em,password:pw});
+    if(error){$('#sbMsg').textContent=/confirm/i.test(error.message)?'Confirm your email first — check your inbox for the link from Supabase.':'Sign-in failed: '+error.message;return false}
+    SBUSER=data.user;UID=data.user.id;await cloudMerge();toast('Signed in — your work now syncs')}},
+   {label:'Create account',fn:async m=>{const em=$('#sbEmail').value.trim(),pw=$('#sbPass').value;if(!em||pw.length<6){$('#sbMsg').textContent='Use your email and a password of at least 6 characters.';return false}
+    $('#sbMsg').innerHTML='<span class="spin"></span> Creating account…';const{data,error}=await SB.auth.signUp({email:em,password:pw});
+    if(error){$('#sbMsg').textContent='Could not create the account: '+error.message;return false}
+    if(data.session){SBUSER=data.user;UID=data.user.id;await cloudMerge();toast('Account created — your work now syncs');return true}
+    $('#sbMsg').textContent='Account created. Open the confirmation email from Supabase, click the link, then come back and sign in.';return false}}])}
+function cloudSettings(){const c=sbCfg();
+ openModal('Cloud settings',`<p class="mut">Paste your Supabase project's URL and its public (anon / publishable) key, from Supabase → Project Settings → API. Never paste the secret service-role key.</p>
+  <label class="f">Project URL<input id="sbUrl" placeholder="https://xxxx.supabase.co" value="${esc(c.url)}"></label><label class="f">Public key<input id="sbKey" placeholder="eyJ… or sb_publishable_…" value="${esc(c.key)}"></label>`,null,
+  [{label:'Save and connect',primary:true,fn:async()=>{const url=$('#sbUrl').value.trim(),key=$('#sbKey').value.trim();
+   if(!/^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/i.test(url)){toast('That URL should look like https://xxxx.supabase.co');return false}if(/service_role|sb_secret_/i.test(key)){toast('That is the secret key — use the public anon/publishable key');return false}
+   LS.set('supa',{url:url.replace(/\/$/,''),key});SB=null;SBUSER=null;UID=null;await supaInit();setTimeout(acctModal,50)}}])}
+
 /* ---------- events ---------- */
 const main=$('#main');
 document.addEventListener('click',ev=>{const b=ev.target.closest('[data-act]');if(!b||b.closest('#modal'))return;const a=b.dataset.act,d=b.dataset,e=est();
@@ -682,6 +724,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-act]');i
  case'biddel':confirmBox('Remove this '+(e.mode==='qs'?'tender':'quote')+'?','Remove',()=>mut(e=>e.tenders=e.tenders.filter(b=>b.id!==d.b)));break;
  case'tdexport':if(!window.XLSX)break;{const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,sheet(tdAOA(e,calc(e)),[8,50,10,8,16,...e.tenders.flatMap(()=>[14,8])]),'Comparison');dl(fname(e,'xlsx').replace('.xlsx',' tender comparison.xlsx'),XLSX.write(wb,{bookType:'xlsx',type:'array'}))}break;
  case'libtab':LIBTAB=d.v;FILTER='';render();break;
+ case'acct':acctModal();break;
  case'bankview':bankView(d.s,d.i);break;
  case'bankimport':importSheet('Import priced rates',rows=>{setTimeout(()=>bankMeta('About these rates',{date:today()},x=>{const n=bankAddRows(rows,x);toast(n?`Added ${n} rates to the bank`:'No priced rows found — check the Rate or Amount column');render()}),60)});break;
  case'bidbank':{const b=e.tenders.find(x=>x.id===d.b);bankMeta('Save tender rates',{project:e.name,contractor:b.name,date:e.date,loc:e.loc,src:'tender'},x=>{
@@ -747,12 +790,9 @@ if(!LIB||!LIB.resources){LIB=seedLib();LS.set('lib',LIB)}idx();
 if(!Object.keys(ESTS).length&&!LS.get('seeded')){const s=seedEst();ESTS[s.id]=s;LS.set('e.'+s.id,s);writeIndex();LS.set('seeded',1)}
 {const v=LS.get('view');if(v&&(v.CUR==null||ESTS[v.CUR])){VIEW=v.VIEW==='tk'?'ws':v.VIEW;CUR=v.CUR}}
 render();
-(async()=>{if(!window.claude||!window.claude.use)return;
- try{DL=await claude.use('downloads')}catch{}try{AI=await claude.use('sample')}catch{}render();
- let db=null,user=null;try{[db,user]=await Promise.all([claude.use('db'),claude.use('user')])}catch{}if(!db||!user)return;
- let id=null;try{id=await user.id()}catch{}if(!id)return;DB=db;UID=id;setSync('Syncing…');
- let snap;try{snap=await Promise.race([col().get(),new Promise((_,r)=>setTimeout(()=>r({code:'timeout'}),10000))])}catch{setSync('Saved on this device — cloud not reachable');return}
- const cl={};snap.docs.forEach(d=>{if(d.exists)cl[d.id]=d.data()});
+async function cloudMerge(){if(!cloudOn())return;setSync('Syncing…');
+ let snap;try{snap=await Promise.race([col().get(),new Promise((_,r)=>setTimeout(()=>r({code:'timeout'}),12000))])}catch(err){setSync(err&&err.code==='denied'?'Sign in again to sync':'Offline — saved on this device');return}
+ LASTSYNC=Date.now();const cl={};snap.docs.forEach(d=>{if(d.exists)cl[d.id]=d.data()});
  if(cl.lib){try{const L=JSON.parse(cl.lib.j);if(L&&L.resources&&(L.u||0)>(LIB.u||0)){LIB=L;LS.set('lib',LIB)}}catch{}}
  const del=new Set(LIB.del||[]),hasCE=Object.keys(cl).some(k=>k.startsWith('e_'));
  for(const k in cl){if(!k.startsWith('e_'))continue;const eid=k.slice(2);if(del.has(eid))continue;try{const ce=JSON.parse(cl[k].j),le=ESTS[eid];if(!le||ce.upd>le.upd){ESTS[eid]=ce;LS.set('e.'+eid,ce)}}catch{}}
@@ -763,7 +803,19 @@ render();
  if(bd.length){const cu=Math.max(...bd.map(x=>x.u||0)),set=bd.filter(x=>x.u===cu).sort((a,b)=>a.i-b.i);BANKCH=Math.max(...bd.map(x=>(x.i||0)+1));
   if(cu>BANKU&&set.length===(set[0].of||set.length)){try{BANK=set.flatMap(x=>JSON.parse(x.j));BANKU=cu;LS.set('bank',{u:BANKU,e:BANK});BMC.clear()}catch{}}else if(BANKU>cu)bankCloud()}
  else if(BANK.length)bankCloud();
- if(CUR&&!ESTS[CUR]){CUR=null;VIEW='home'}writeIndex();idx();setSync('Synced to your account');render()})();
+ if(CUR&&!ESTS[CUR]){CUR=null;VIEW='home'}writeIndex();idx();setSync(SB?'Synced · '+(SBUSER&&SBUSER.email||'cloud'):'Synced to your account');render()}
+function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+async function supaInit(){const c=sbCfg();if(!c.url||!c.key){setSync('Saved on this device');render();return}
+ try{if(!window.supabase)await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js');SB=window.supabase.createClient(c.url,c.key,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'forge-auth'}})}
+ catch{SB=null;setSync('Cloud library failed to load — saved on this device');render();return}
+ try{const{data}=await SB.auth.getSession();if(data&&data.session){SBUSER=data.session.user;UID=SBUSER.id;await cloudMerge()}else{setSync('Not signed in — saved on this device');render()}}catch{setSync('Offline — saved on this device');render()}
+ SB.auth.onAuthStateChange((ev,ses)=>{if(ev==='SIGNED_OUT'){SBUSER=null;UID=null;setSync('Not signed in — saved on this device');render()}else if(ses&&ses.user&&(!SBUSER||ses.user.id!==SBUSER.id)){SBUSER=ses.user;UID=ses.user.id;cloudMerge()}})}
+window.addEventListener('focus',()=>{if(cloudOn()&&Date.now()-LASTSYNC>30000)cloudMerge()});
+if(STANDALONE)supaInit();
+(async()=>{if(STANDALONE)return;
+ try{DL=await claude.use('downloads')}catch{}try{AI=await claude.use('sample')}catch{}render();
+ let db=null,user=null;try{[db,user]=await Promise.all([claude.use('db'),claude.use('user')])}catch{}if(!db||!user)return;
+ let id=null;try{id=await user.id()}catch{}if(!id)return;DB=db;UID=id;await cloudMerge()})();
 }
 </script>
 </body>
