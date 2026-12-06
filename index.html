@@ -307,6 +307,9 @@ const TEMPLATES={
 // Preliminaries are priced as lump sums (contractors don't break them out by duration): fixed amount, qty 1 Item.
 function toLump(it,q,e){const a=it.asm&&AM[it.asm];const r=a?asmCost(a,(e&&e.adj)||{}):itemRate(it,e);const tot=rnd(r.T*q,2);
  return Object.assign(it,{unit:'Item',qty:tot?1:0,rate:tot,asm:null,tl:false,src:'qty',split:r.T?{L:rnd(r.L/r.T*100,1),M:rnd(r.M/r.T*100,1),P:rnd(r.P/r.T*100,1),S:rnd(r.S/r.T*100,1)}:{L:0,M:0,P:0,S:100}})}
+// A contingency typed into the bill as an item is moved to the Summary as the general contingency sum
+function moveCont(e){let amt=0,n=0;const c=calc(e);c.items.forEach(x=>{if(/contingenc/i.test(x.it.desc||'')){amt+=x.amt;n++}});if(!n)return 0;
+ (e.sections||[]).forEach(s=>{s.items=s.items.filter(it=>!/contingenc/i.test(it.desc||''))});e.mk.contSum=rnd(num(e.mk.contMode==='sum'?e.mk.contSum:0)+amt,2);e.mk.contMode='sum';return n}
 function lumpPrelims(e){let n=0;(e.sections||[]).forEach(s=>(s.items||[]).forEach(it=>{if(it.tl){const q=num(e.dur)&&durQty(it,e)!=null?durQty(it,e):num(it.qty);toLump(it,q,e);n++}}));return n}
 function fromTemplate(key){const T=TEMPLATES[key];if(!T)return[];return T.bills.map(([name,list])=>{let k=0;const items=list.map(x=>{const[id,q]=Array.isArray(x)?x:[x,0];const a=AM[id];if(!a)return null;
   const it=newItem({ref:String.fromCharCode(65+(k++%26)),desc:a.name,unit:a.unit,qty:q,asm:a.id});return /Preliminaries/.test(name)?toLump(it,q,null):it}).filter(Boolean);
@@ -1140,7 +1143,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-act]');i
  case'gohelp':{const h=$('#howto');if(h){h.scrollIntoView({behavior:'smooth'});const f=h.querySelector('details');if(f)f.open=true}}break;
  case'pview':{const L=Object.values(ESTS).sort((a,b)=>b.upd-a.upd)[0];if(!L){toast('Create an estimate first — Home → New estimate');break}CUR=L.id;VIEW=d.v;document.body.classList.remove('navopen');render();break}
  case'contmode':mut(e=>{e.mk.contMode=d.v==='sum'?'sum':'pct'});break;
- case'contmove':{const c0=calc(est());const amt=c0.items.filter(x=>/contingenc/i.test(x.it.desc||'')).reduce((a,x)=>a+x.amt,0);mut(e=>{e.sections.forEach(s=>{s.items=s.items.filter(it=>!/contingenc/i.test(it.desc||''))});e.mk.contMode='sum';e.mk.contSum=rnd(amt,2)});toast(`Contingency moved to the Summary as J$${money(amt)}`);break}
+ case'contmove':mut(e=>{moveCont(e)});toast(`Contingency moved to the Summary as J$${money(est().mk.contSum)}`);break;
  case'logout':(async()=>{if(SB)await SB.auth.signOut().catch(()=>{});SBUSER=null;UID=null;try{sessionStorage.removeItem('tm-unlocked')}catch{}CUR=null;VIEW='home';setSync('Not signed in — saved on this device');render();gateShow(SB?'login':'offline')})();break;
  case'closeproj':CUR=null;VIEW='home';TK.est=null;render();break;
  case'syncnow':cloudMerge().then(()=>{toast('Synced');render()});break;
@@ -1207,7 +1210,7 @@ document.addEventListener('keydown',ev=>{if(!$('#modal').hidden)return;const inF
 let RW;window.addEventListener('resize',()=>{clearTimeout(RW);RW=setTimeout(()=>{if(VIEW==='tk'&&TK.zoom===0)render()},200)});
 
 /* ---------- self-update (hosted copy checks for a newer version) ---------- */
-const APPVER='20261206203856';let UPD=null;
+const APPVER='20261206204243';let UPD=null;
 async function checkUpdate(){if(!STANDALONE||!/^https?:$/.test(location.protocol)||UPD)return;
  try{const r=await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(new RegExp('const APP'+'VER=.([0-9]+).'));
   if(m&&m[1]!==APPVER&&m[1]!=='dev'){UPD=m[1];if(document.hidden){location.replace(location.pathname+'?v='+UPD);return}
@@ -1233,7 +1236,7 @@ LIB=LS.get('lib');(LS.get('index')||[]).forEach(id=>{const e=LS.get('e.'+id);if(
 if(!LIB||!LIB.resources){LIB=seedLib();LS.set('lib',LIB)}idx();
 {const b=LS.get('bank');if(b&&Array.isArray(b.e)){BANK=b.e;BANKU=b.u||0}}
 libUpgrade();
-Object.values(ESTS).forEach(e=>{if(lumpPrelims(e)){e.upd=Date.now();LS.set('e.'+e.id,e)}});
+Object.values(ESTS).forEach(e=>{const a=lumpPrelims(e),b=moveCont(e);if(a||b){e.upd=Date.now();LS.set('e.'+e.id,e)}});
 if(!Object.keys(ESTS).length&&!LS.get('seeded')){const s=seedEst();ESTS[s.id]=s;LS.set('e.'+s.id,s);writeIndex();LS.set('seeded',1)}
 {const v=LS.get('view');if(v&&(v.CUR==null||ESTS[v.CUR])){VIEW=v.VIEW==='tk'?'ws':v.VIEW;CUR=v.CUR}}
 render();
@@ -1242,7 +1245,7 @@ async function cloudMerge(){if(!cloudOn())return;setSync('Syncing…');
  LASTSYNC=Date.now();LASTERR='';const cl={};snap.docs.forEach(d=>{if(d.exists)cl[d.id]=d.data()});
  if(cl.lib){try{const L=JSON.parse(cl.lib.j);if(L&&L.resources&&(L.u||0)>(LIB.u||0)){LIB=L;LS.set('lib',LIB)}}catch{}}
  const del=new Set(LIB.del||[]),hasCE=Object.keys(cl).some(k=>k.startsWith('e_'));
- for(const k in cl){if(!k.startsWith('e_'))continue;const eid=k.slice(2);if(del.has(eid))continue;try{const ce=JSON.parse(cl[k].j),le=ESTS[eid];if(!le||ce.upd>le.upd){if(AM&&Object.keys(AM).length)lumpPrelims(ce);ESTS[eid]=ce;LS.set('e.'+eid,ce)}}catch{}}
+ for(const k in cl){if(!k.startsWith('e_'))continue;const eid=k.slice(2);if(del.has(eid))continue;try{const ce=JSON.parse(cl[k].j),le=ESTS[eid];if(!le||ce.upd>le.upd){if(AM&&Object.keys(AM).length){lumpPrelims(ce);moveCont(ce)}ESTS[eid]=ce;LS.set('e.'+eid,ce)}}catch{}}
  for(const eid of Object.keys(ESTS)){const e=ESTS[eid];if(del.has(eid)){delete ESTS[eid];LS.del('e.'+eid);continue}
   if(hasCE&&e.sample&&e.upd<=1&&!cl['e_'+eid]){delete ESTS[eid];LS.del('e.'+eid);continue}const c=cl['e_'+eid];if(!c||(c.u||0)<e.upd)cloud('e_'+eid,pack(e))}
  if(!cl.lib||(LIB.u||0)>(cl.lib.u||0))cloud('lib',{j:JSON.stringify(LIB),u:LIB.u||0});
