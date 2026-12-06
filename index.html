@@ -263,7 +263,7 @@ function idx(){RM={};AM={};LIB.resources.forEach(r=>RM[r.id]=r);LIB.assemblies.f
 const est=()=>ESTS[CUR]||null;
 const writeIndex=()=>LS.set('index',Object.keys(ESTS));
 /* cloud: Claude account store inside claude.ai, Supabase (with logins) everywhere else */
-const SUPA_URL='',SUPA_KEY='';
+const SUPA_URL='https://pzpebnbnuqfoyvdxsikt.supabase.co',SUPA_KEY='sb_publishable_A_JDa9bNOb2Taqx7F0OHlA_pDlfMwU6';
 let SB=null,SBUSER=null,LASTSYNC=0;
 const sbCfg=()=>{const o=LS.get('supa')||{};return{url:(o.url||SUPA_URL).trim(),key:(o.key||SUPA_KEY).trim()}};
 const sbErr=e=>({code:(e&&(e.code==='42501'||/permission|row-level|JWT|not authorized/i.test(e.message||'')))?'denied':'unavailable',message:e&&e.message});
