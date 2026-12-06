@@ -106,7 +106,8 @@ table.bq{width:100%;border-collapse:collapse;min-width:1020px}
 .sect{padding:0 max(4vw,14px) 10px}
 .wsf{margin:18px max(4vw,14px) 28px;border:1px solid var(--line);border-radius:14px;background:var(--bg);overflow:hidden}.wsf-row{display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap;padding:16px 20px}
 .wsf-meta{color:var(--mut);font-size:15px}.wsf-meta b{color:var(--ink,inherit)}.wsf-tot{display:flex;align-items:center;gap:26px;flex-wrap:wrap}.wsf-tot>div{display:flex;flex-direction:column;align-items:flex-end;line-height:1.2}.wsf-tot span{font-size:12px;color:var(--mut);font-weight:600}.wsf-tot b{font-size:17px}
-.wsf-big b{font-size:24px;color:var(--acc)}.wsf-split{display:flex;gap:22px;flex-wrap:wrap;justify-content:flex-end;padding:9px 20px;border-top:1px solid var(--line);font-size:13px;color:var(--mut)}.durc{margin-top:14px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:color-mix(in srgb,var(--acc) 5%,transparent)}.durbar{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:8px}.durbar>div{display:flex;flex-direction:column}.durbar span{font-size:12px;color:var(--mut);font-weight:600}.durbar b{font-size:22px}.durbar div:first-child b{color:var(--acc)}.durbar small{font-size:11.5px;color:var(--mut);line-height:1.25}
+.wsf-big b{font-size:24px;color:var(--acc)}.wsf-split{display:flex;gap:22px;flex-wrap:wrap;justify-content:flex-end;padding:9px 20px;border-top:1px solid var(--line);font-size:13px;color:var(--mut)}.scsec{margin:14px 0;padding:12px;border:1px solid var(--line);border-radius:12px}.sct td{padding:2px 4px}.sct input{min-height:36px}.g3{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.durc{margin-top:14px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:color-mix(in srgb,var(--acc) 5%,transparent)}.durbar{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:8px}.durbar>div{display:flex;flex-direction:column}.durbar span{font-size:12px;color:var(--mut);font-weight:600}.durbar b{font-size:22px}.durbar div:first-child b{color:var(--acc)}.durbar small{font-size:11.5px;color:var(--mut);line-height:1.25}
 .durt input,.durt select{min-height:36px}
 .contbox{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}.wsf-warn{padding:12px 20px;background:color-mix(in srgb,#e8a400 14%,transparent);border-bottom:1px solid var(--line);font-size:14px}
 </style>
@@ -312,6 +313,294 @@ function toLump(it,q,e){const a=it.asm&&AM[it.asm];const r=a?asmCost(a,(e&&e.adj
 // A contingency typed into the bill as an item is moved to the Summary as the general contingency sum
 function moveCont(e){let amt=0,n=0;const c=calc(e);c.items.forEach(x=>{if(/contingenc/i.test(x.it.desc||'')){amt+=x.amt;n++}});if(!n)return 0;
  (e.sections||[]).forEach(s=>{s.items=s.items.filter(it=>!/contingenc/i.test(it.desc||''))});e.mk.contSum=rnd(num(e.mk.contMode==='sum'?e.mk.contSum:0)+amt,2);e.mk.contMode='sum';return n}
+/* =====================================================================
+   SCOPE OF WORKS, MEASUREMENTS & PAST JOBS  (brought over from PROMETHEUS)
+   ===================================================================== */
+const SC={files:[],busy:false,note:''};// documents for the scope draft (this session only)
+function scopeOf(e){if(!e.scope)e.scope={title:'',brief:'',summary:'',sections:[],assumptions:[],exclusions:[],siteChecks:[]};return e.scope}
+const tmUnit=u=>{const n=normU(u);return n==='m2'?'m2':n==='m3'?'m3':n==='nr'?'nr':n==='sum'?'sum':String(u||'').replace('²','2').replace('³','3').replace(/^no\.?$/i,'nr')};
+async function pdfText(f){if(!window.pdfjsLib)throw new Error('PDF reader still loading');const doc=await pdfjsLib.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise;let t='';
+ for(let p=1;p<=Math.min(doc.numPages,40);p++){const pg=await doc.getPage(p);const tc=await pg.getTextContent();let last=null,line=[];const lines=[];tc.items.forEach(it=>{const y=Math.round(it.transform[5]);if(last!==null&&Math.abs(y-last)>3){lines.push(line.join(' '));line=[]}line.push(it.str);last=y});if(line.length)lines.push(line.join(' '));t+=lines.join('\n')+'\n'}return t}
+function guessUnit(d){d=String(d||'').toLowerCase();
+ if(/water closet|\bwc\b|wash ?basin|basin|sink|urinal|\bdoors?\b|\bwindows?\b|light fitting|ceiling fan|socket|switch|water tank|\bpump\b|manhole|\bgates?\b|soak ?away|septic/.test(d))return 'nr';
+ if(/gutter|fascia|downpipe|\bdrains?\b|fenc|\bpipes?\b|pipework|skirting|kerb|barge|ridge|flashing|lintel|belt beam|purlin|rafter/.test(d))return 'm';
+ if(/excavat|concrete|fill(ing)?\b|hardcore|cart away.*(soil|spoil|material)/.test(d)&&!/(sheet|wall|plaster|render)/.test(d))return 'm3';
+ if(/sheet|roof|render|plaster|paint|til(e|ing)|walls?\b|block|ceiling|floor|slab|screed|membrane|cladding|formwork|glaz/.test(d))return 'm2';
+ if(/remove|cart away|strip|demolish|clean|allow|preliminar|supervision|setting out|insurance|temporary|test/.test(d))return 'sum';return ''}
+function pickFiles(accept){return new Promise(res=>{const i=document.createElement('input');i.type='file';i.multiple=true;i.accept=accept;i.onchange=()=>res([...i.files]);i.click()})}
+/* --- ported helpers --- */
+      async function docxToText(file) {
+        const buf = new Uint8Array(await file.arrayBuffer());
+        const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+        let eocd = -1; for (let i = buf.length - 22; i >= 0 && i > buf.length - 70000; i--) if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+        if (eocd < 0) throw new Error('Not a Word file');
+        let off = dv.getUint32(eocd + 16, true); const n = dv.getUint16(eocd + 10, true);
+        for (let k = 0; k < n; k++) {
+          const method = dv.getUint16(off + 10, true); const csize = dv.getUint32(off + 20, true); const nlen = dv.getUint16(off + 28, true); const elen = dv.getUint16(off + 30, true); const clen = dv.getUint16(off + 32, true); const lho = dv.getUint32(off + 42, true);
+          const name = new TextDecoder().decode(buf.subarray(off + 46, off + 46 + nlen));
+          if (name === 'word/document.xml') {
+            const start = lho + 30 + dv.getUint16(lho + 26, true) + dv.getUint16(lho + 28, true); let data = buf.subarray(start, start + csize);
+            if (method === 8) { const ds = new DecompressionStream('deflate-raw'); const wr = ds.writable.getWriter(); wr.write(data); wr.close(); const rd = ds.readable.getReader(); const parts = []; for (;;) { const r = await rd.read(); if (r.done) break; parts.push(r.value); } let tot = 0; parts.forEach((x) => { tot += x.length; }); data = new Uint8Array(tot); let o = 0; parts.forEach((x) => { data.set(x, o); o += x.length; }); }
+            const xml = new TextDecoder().decode(data);
+            return xml.split(/<\/w:p>/).map((par) => { const t = (par.match(/<w:t[^>]*>[^<]*<\/w:t>/g) || []).map((x) => x.replace(/<[^>]+>/g, '')).join('').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'"); return t.trim() ? (/<w:numPr>/.test(par) ? '• ' : '') + t.trim() : ''; }).filter(Boolean).join('\n');
+          }
+          off += 46 + nlen + elen + clen;
+        }
+        throw new Error('No text found in the Word file');
+      }
+      function scopeParseExisting(text) {
+        const lines = String(text || '').split('\n').map((x) => x.trim()).filter(Boolean);
+        const sections = []; let cur = null;
+        lines.forEach((ln) => {
+          if (/^(work\s*package|section|part|package|bill)\s*\w*/i.test(ln) || (/^[A-Z0-9&,:\-\s]{8,}$/.test(ln) && !ln.startsWith('•') && ln.length < 90 && sections.length + 1)) { if (/^(work\s*package|section|part|package|bill)/i.test(ln)) { cur = { heading: ln.replace(/^(work\s*package\s*\d*\s*[:\-–]?\s*)/i, '').trim() || ln, items: [] }; sections.push(cur); } return; }
+          if (cur && (ln.startsWith('•') || ln.length > 25)) cur.items.push({ description: ln.replace(/^•\s*/, ''), unit: '', qty: '', note: '' });
+        });
+        return sections.filter((x) => x.items.length);
+      }
+      function bqTri(t) { const L = String(t || '').toLowerCase().replace(/\b(supply|supplying|install|installing|installed|and|the|to|of|for|complete|with|allow|including|fix|fixing|fixed|new|provide|all|necessary|as|per|in|on|a|an|existing)\b/g, ' ').replace(/[^a-z]/g, ''); const m = new Map(); for (let i = 0; i + 3 <= L.length; i++) { const g = L.slice(i, i + 3); m.set(g, (m.get(g) || 0) + 1); } return m; }
+      function bqTextSim(a, b, loose) {
+        const A = a instanceof Map ? a : bqTri(a); const B = b instanceof Map ? b : bqTri(b); let hit = 0; let x = 0; let y = 0;
+        A.forEach((v) => { x += v; }); B.forEach((v) => { y += v; }); A.forEach((v, g) => { if (B.has(g)) hit += Math.min(v, B.get(g)); });
+        const dice = x + y ? (2 * hit) / (x + y) : 0; const cont = loose && Math.min(x, y) >= 5 ? (0.8 * hit) / Math.min(x, y) : 0; return Math.max(dice, cont);
+      }
+      function measSize(v) {
+        if (typeof v === 'number') return [v];
+        const s = String(v == null ? '' : v).trim().replace(/,/g, '');
+        const m = s.match(/^([\d.]+)\s*[xX×*]\s*([\d.]+)(?:\s*[xX×*]\s*([\d.]+))?$/);
+        if (m) return [m[1], m[2], m[3]].filter((x) => x !== undefined).map(Number);
+        return /^[\d.]+$/.test(s) ? [Number(s)] : [];
+      }
+      function measParseSheet(aoa) {
+        let hr = -1; let ci = { l: 1, s: 2, u: 3, a: 4 };
+        for (let r = 0; r < aoa.length; r++) {
+          const row = (aoa[r] || []).map((x) => String(x == null ? '' : x).trim().toLowerCase());
+          const li = row.indexOf('item'); const si = row.indexOf('size');
+          if (li >= 0 && si >= 0) { hr = r; ci = { l: li, s: si, u: row.indexOf('unit'), a: row.findIndex((x) => /^(amount|qty|quantity|no\.?|number)$/.test(x)) }; break; }
+        }
+        if (hr < 0) return { rows: [], title: '', error: 'No header row with ITEM and SIZE columns was found.' };
+        let title = '';
+        for (let r = 0; r < hr; r++) (aoa[r] || []).forEach((c) => { if (!title && typeof c === 'string' && c.trim().length > 8) title = c.trim(); });
+        const rows = []; let section = ''; let prevBlank = true; let first = true;
+        for (let r = hr + 1; r < aoa.length; r++) {
+          const row = aoa[r] || []; const cell = (i) => (i >= 0 && row[i] != null ? row[i] : '');
+          const label = String(cell(ci.l)).trim();
+          if (!label) { prevBlank = true; continue; }
+          const size = cell(ci.s); const unit = String(cell(ci.u)).trim(); const amt = cell(ci.a);
+          if (size === '' && !unit && amt === '' && prevBlank) { section = label; prevBlank = false; first = false; continue; }
+          if (first) { section = label; first = false; }
+          rows.push({ section, label, size: String(size), unit, amount: amt === '' ? '' : String(amt) });
+          prevBlank = false;
+        }
+        return { rows, title };
+      }
+      function measCalc(rows, opts) {
+        opts = opts || {}; const H = Number(opts.height) || 3;
+        const out = []; const notes = [];
+        const R = (n, p) => Math.round(n * (p || 100)) / (p || 100);
+        const f = (n) => String(R(n, 100));
+        const U = (u) => String(u || '').toLowerCase().replace(/[\s.]/g, '');
+        const conv = (v, u) => (u === 'mm' ? v / 1000 : (u === 'ft' || u === 'feet') ? v * 0.3048 : v);
+        const thick = (t) => { const m = String(t).match(/([\d.]+)\s*(inch|inches|in|")\s*thick/i) || String(t).match(/([\d.]+)\s*(ft|foot|feet)\s*thick/i) || String(t).match(/([\d.]+)\s*(mm)\s*thick/i); if (!m) return null; const v = Number(m[1]); const u = m[2].toLowerCase(); return u === 'mm' ? v / 1000 : /^(ft|foot|feet)$/.test(u) ? v * 0.3048 : v * 0.0254; };
+        const thTxt = (t) => { const m = String(t).match(/([\d.]+\s*(?:inch|inches|in|"|ft|foot|feet|mm))\s*thick/i); return m ? m[1].replace(/\s+/g, ' ') : ''; };
+        const items = rows.map((r, i) => {
+          const lab = String(r.label || '').trim(); const u = U(r.unit); const raw = String(r.amount == null ? '' : r.amount).replace(/,/g, '').trim();
+          const hasAmt = raw !== '' && isFinite(Number(raw)); const n = hasAmt ? Number(raw) : 1;
+          const par = lab.match(/\(\s*([\d.]+)\s*[xX×]\s*([\d.]+)\s*(mm|m)?\s*\)/i);
+          const pu = par ? (par[3] || 'mm').toLowerCase() : 'mm';
+          return { i, lab, L: lab.toLowerCase(), sec: String(r.section || '').toLowerCase(), raw: measSize(r.size), u, n, hasAmt, lsec: par ? { w: conv(Number(par[1]), pu), d: conv(Number(par[2]), pu), wt: par[1], dt: par[2], un: pu } : null, th: thick(lab), tt: thTxt(lab) };
+        });
+        items.forEach((x) => { x.dims = x.raw.map((v) => conv(v, x.u)); });
+        const find = (re, sec) => items.find((x) => re.test(x.L) && (!sec || sec.test(x.sec)));
+        const used = new Set();
+        const add = (o) => { out.push(Object.assign({ assumed: [], info: false, rx: '' }, o)); };
+        const mm = (v) => String(R(v * 1000, 10));
+        // Floor areas
+        const fpRow = find(/floor area/);
+        let fp = null;
+        if (fpRow && fpRow.dims.length >= 2) { used.add(fpRow.i); const a = fpRow.dims[0]; const b = fpRow.dims[1]; const area = a * b * fpRow.n; fp = { a, b, area }; add({ key: 'footprint', section: 'Floor area', label: 'Building footprint', unit: 'm²', qty: area, working: `${f(a)} × ${f(b)}${fpRow.n !== 1 ? ' × ' + fpRow.n : ''} = ${f(area)} m²`, info: true }); }
+        items.filter((x) => /floor/.test(x.sec) && !used.has(x.i)).forEach((x) => {
+          used.add(x.i);
+          if (x.dims.length >= 2) { const area = x.dims[0] * x.dims[1] * x.n; add({ key: 'area' + x.i, section: 'Floor area', label: x.lab, unit: 'm²', qty: area, working: `${x.n !== 1 ? x.n + ' × ' : ''}(${f(x.dims[0])} × ${f(x.dims[1])})${x.u === 'ft' ? ' [' + x.raw[0] + ' × ' + x.raw[1] + ' ft]' : ''} = ${f(area)} m²`, info: true, assumed: x.hasAmt ? [] : ['no amount given, taken as 1'] }); }
+        });
+        // Openings
+        let openArea = 0; const openRows = [];
+        items.filter((x) => /window|door/.test(x.L) && !used.has(x.i)).forEach((x) => {
+          used.add(x.i); let per = 0; let wk = '';
+          if (x.dims.length >= 2) { per = x.dims[0] * x.dims[1]; wk = `${f(x.dims[0])} × ${f(x.dims[1])}`; }
+          else if (x.dims.length === 1 && x.u === 'sqft') { per = x.dims[0] * 0.09290304; wk = `${x.raw[0]} sq ft × 0.0929`; }
+          else if (x.dims.length === 1 && /sq|msq|m2/.test(x.u)) { per = x.dims[0]; wk = f(x.dims[0]); }
+          const tot = per * x.n; openArea += tot; openRows.push({ x, per, tot, wk });
+        });
+        openRows.forEach(({ x, per, tot, wk }) => {
+          const isDoor = /door/.test(x.L); const sz = x.dims.length >= 2 ? ` ${mm(x.dims[0])} × ${mm(x.dims[1])} mm` : (x.dims.length === 1 && x.u === 'sqft' ? `, ${x.raw[0]} sq ft each` : '');
+          const side = /back/.test(x.L) ? ' (rear)' : /front/.test(x.L) ? ' (front)' : '';
+          add({ key: 'open' + x.i, section: 'Doors and windows', label: x.lab, bq: `Supply and install ${isDoor ? 'doors, complete with frames and ironmongery,' : 'windows'}${sz}${side}`, unit: 'no.', qty: x.n, working: `${x.n} no.`, rx: (/back/.test(x.L) ? 'window.*(back|rear)|(back|rear).*window' : /door/.test(x.L) ? 'door' : 'window(?!.*(back|rear))') });
+          add({ key: 'openarea' + x.i, section: 'Doors and windows', label: x.lab + ' (area deducted from walls)', unit: 'm²', qty: tot, working: `${x.n} × ${wk}${per ? ' = ' + f(per) + ' each' : ''} = ${f(tot)} m²`, info: true });
+        });
+        // Walls and finishes (net of openings)
+        const wallRows = items.filter((x) => /block wall|construction of block|walling|render|roughcast|rough cast|plaster|paint/.test(x.L) && !used.has(x.i));
+        wallRows.forEach((x) => {
+          used.add(x.i); const g = x.dims.length === 1 ? x.dims[0] : (x.dims.length >= 2 ? x.dims[0] * x.dims[1] * x.n : 0); if (!g) return;
+          const net = Math.max(g - openArea, 0); const kind = /paint/.test(x.L) ? ['Prepare and apply paint system to walls (net of openings)', 'paint'] : /roughcast|rough cast/.test(x.L) ? ['Roughcast finish to walls (net of openings)', 'rough ?cast'] : /render|plaster/.test(x.L) ? ['Cement and sand rendering to walls (net of openings)', 'render|plaster'] : ['Construct block walling (net of door and window openings)', '^(?!.*(render|plaster|rough ?cast|paint)).*(block|walling)'];
+          add({ key: 'wall' + x.i, section: 'Walls and finishes', label: x.lab, bq: kind[0], unit: 'm²', qty: net, working: `${f(g)} − ${f(openArea)} (doors and windows) = ${f(net)} m²`, rx: kind[1], assumed: ['reveals and sills ignored'] });
+        });
+        // Foundation and steel (counts and running lengths)
+        const iso = find(/isolat/, /found/); const strip = find(/strip/, /found/);
+        const stiff = find(/stiffener/, /steel/); const cols = find(/^columns?\b/, /steel/); const belt = find(/belt/, /steel/); const lint = find(/lintel/, /steel/);
+        [iso, strip].forEach((x) => { if (x) used.add(x.i); });
+        if (iso && iso.dims.length >= 2) add({ key: 'isoCount', section: 'Foundation', label: 'Isolated footings', unit: 'no.', qty: iso.n, working: `${iso.n} no. at ${mm(iso.dims[0])} × ${mm(iso.dims[1])} mm`, info: true });
+        if (strip) { const len = strip.dims[0] || 0; add({ key: 'stripLen', section: 'Foundation', label: 'Strip footing (running length)', unit: 'm', qty: len, working: `${f(len)} m run`, info: true }); }
+        const steelRow = (x, label, unit, qty, wk, rx) => { used.add(x.i); add({ key: 'steel' + x.i, section: 'Steel works', label, bq: label, unit, qty, working: wk, rx }); };
+        if (stiff && stiff.dims.length >= 2) steelRow(stiff, `Supply, cut, bend and fix reinforcement to stiffener columns ${mm(stiff.dims[0])} × ${mm(stiff.dims[1])} mm`, 'no.', stiff.n, `${stiff.n} no.`, 'stiffener');
+        if (cols && cols.dims.length >= 2) steelRow(cols, `Supply, cut, bend and fix reinforcement to columns ${mm(cols.dims[0])} × ${mm(cols.dims[1])} mm`, 'no.', cols.n, `${cols.n} no.`, 'column(?!.*beam)');
+        if (belt && belt.lsec) steelRow(belt, `Supply, cut, bend and fix reinforcement to belt beam ${mm(belt.lsec.w)} × ${mm(belt.lsec.d)} mm`, 'm', belt.dims[0], `${f(belt.dims[0])} m run`, 'belt');
+        if (lint && lint.lsec) steelRow(lint, `Supply, cut, bend and fix reinforcement to lintels ${mm(lint.lsec.w)} × ${mm(lint.lsec.d)} mm`, 'm', lint.dims[0], `${f(lint.dims[0])} m run`, 'lintel');
+        // Carpentry (formwork areas as given)
+        items.filter((x) => /carp/.test(x.sec) && !used.has(x.i)).forEach((x) => {
+          used.add(x.i); const area = x.dims.length >= 2 ? x.dims[0] * x.dims[1] * x.n : (x.dims[0] || 0); const what = /beam/.test(x.L) ? 'beams' : /lintel/.test(x.L) ? 'lintels' : /roof|slab/.test(x.L) ? 'roof slab soffit' : x.lab.toLowerCase();
+          add({ key: 'form' + x.i, section: 'Carpentry', label: 'Formwork to ' + what, bq: `Formwork to ${what}`, unit: 'm²', qty: area, working: x.dims.length >= 2 ? `${f(x.dims[0])} × ${f(x.dims[1])} = ${f(area)} m²` : `${f(area)} m² as measured`, rx: 'form ?work|shutter.*' + (/beam/.test(what) ? 'beam' : /lintel/.test(what) ? 'lintel' : /roof/.test(what) ? 'slab|soffit|roof' : what.split(' ')[0]), fw: true });
+        });
+        // Concrete (volume = measured sizes and amounts × thickness)
+        const wcol = cols && cols.dims.length >= 2 ? cols.dims[0] * cols.dims[1] : 0; const wst = stiff && stiff.dims.length >= 2 ? stiff.dims[0] * stiff.dims[1] : 0;
+        items.filter((x) => /concrete/.test(x.sec) && !used.has(x.i) && !/back ?fill/.test(x.L)).forEach((x) => {
+          used.add(x.i); const th = x.th; const vol = (key, label, rx, v, wk, extra) => add({ key, section: 'Concrete', label, bq: label, unit: 'm³', qty: v, working: wk, rx, assumed: extra || [] });
+          if (/roof slab/.test(x.L)) { const area = x.dims.length >= 2 ? x.dims[0] * x.dims[1] * x.n : (fp ? fp.area : 0); if (th && area) vol('c' + x.i, `Supply and place reinforced concrete to roof slab ${thTxt2(x)} thick`, 'roof|suspended', area * th, `${f(area)} m² × ${f(th)} m = ${f(area * th)} m³`); else notes.push('Roof slab concrete: thickness or size missing.'); }
+          else if (/columns? and beams?/.test(x.L)) {
+            const parts = []; let v = 0;
+            if (cols && wcol) { const q = cols.n * wcol * H; v += q; parts.push(`columns ${cols.n} × ${f(wcol)} × ${f(H)} = ${f(q)}`); }
+            if (stiff && wst) { const q = stiff.n * wst * H; v += q; parts.push(`stiffeners ${stiff.n} × ${f(wst)} × ${f(H)} = ${f(q)}`); }
+            if (belt && belt.lsec) { const q = belt.dims[0] * belt.lsec.w * belt.lsec.d; v += q; parts.push(`belt beam ${f(belt.dims[0])} × ${f(belt.lsec.w)} × ${f(belt.lsec.d)} = ${f(q)}`); }
+            vol('c' + x.i, 'Supply and place reinforced concrete to columns, stiffeners and belt beam', 'column|beam|stiffener', v, parts.join(' + ') + ` = ${f(v)} m³`, [`column and stiffener height taken as ${f(H)} m (change it above)`]);
+          }
+          else if (/cast floor|floor/.test(x.L)) { const area = fp ? fp.area : 0; if (th && area) vol('c' + x.i, `Supply and place concrete to ground floor slab ${thTxt2(x)} thick`, 'floor|ground slab', area * th, `${f(area)} m² × ${f(th)} m = ${f(area * th)} m³`); else notes.push('Cast floor: footprint or thickness missing.'); }
+          else if (/stiffener/.test(x.L)) { if (stiff && wst && th) vol('c' + x.i, `Supply and place concrete to stiffener foundations ${thTxt2(x)} thick`, 'stiffener.*found|found.*stiffener', stiff.n * wst * th, `${stiff.n} × ${f(wst)} m² × ${f(th)} m = ${f(stiff.n * wst * th)} m³`, ['footing plan size taken as the stiffener size']); else notes.push('Stiffener foundation: stiffener size or thickness missing.'); }
+          else if (/isolat/.test(x.L)) { if (iso && iso.dims.length >= 2 && th) { const q = iso.n * iso.dims[0] * iso.dims[1] * th; vol('c' + x.i, `Supply and place concrete to isolated footings ${thTxt2(x)} thick`, 'isolat', q, `${iso.n} × ${f(iso.dims[0])} × ${f(iso.dims[1])} × ${f(th)} = ${f(q)} m³`); } else notes.push('Isolated foundation: size or thickness missing.'); }
+          else if (/lintel/.test(x.L)) { if (lint && lint.lsec && th) { const q = lint.dims[0] * lint.lsec.w * th; vol('c' + x.i, `Supply and place concrete to lintels ${thTxt2(x)} thick`, 'lintel', q, `${f(lint.dims[0])} m × ${f(lint.lsec.w)} m × ${f(th)} m = ${f(q)} m³`); } else notes.push('Lintel concrete: lintel length, width or thickness missing.'); }
+          else notes.push(`Concrete line "${x.lab}" was not recognised: add its quantity by hand.`);
+        });
+        if (strip && strip.lsec) { const q = strip.dims[0] * strip.lsec.w * strip.lsec.d; add({ key: 'cStrip', section: 'Concrete', label: 'Supply and place concrete to strip footings', bq: `Supply and place concrete to strip footings ${strip.lsec.wt} × ${strip.lsec.dt} mm`, unit: 'm³', qty: q, working: `${f(strip.dims[0])} m × ${f(strip.lsec.w)} × ${f(strip.lsec.d)} = ${f(q)} m³`, rx: 'strip', assumed: ['not on your concrete list; calculated from the foundation section'] }); }
+        // Back fill and anything not recognised
+        items.filter((x) => !used.has(x.i)).forEach((x) => {
+          used.add(x.i);
+          if (/back ?fill|fill/.test(x.L)) { const area = x.dims.length >= 2 ? x.dims[0] * x.dims[1] * x.n : (x.dims[0] || (fp ? fp.area : 0)); add({ key: 'fill' + x.i, section: 'Earthworks', label: 'Back fill', bq: 'Back fill, compact in layers, to building area', unit: 'm²', qty: area, working: x.dims.length >= 2 ? `${f(x.dims[0])} × ${f(x.dims[1])} = ${f(area)} m²` : `${f(area)} m²`, rx: 'back ?fill|filling', assumed: ['area only: no depth was given'] }); return; }
+          if (x.dims.length >= 2) { const a = x.dims[0] * x.dims[1] * x.n; add({ key: 'o' + x.i, section: x.sec || 'Other', label: x.lab, bq: x.lab, unit: 'm²', qty: a, working: `${f(x.dims[0])} × ${f(x.dims[1])}${x.n !== 1 ? ' × ' + x.n : ''} = ${f(a)} m²`, assumed: ['no rule for this line: area only'], rx: x.L.split(' ')[0] }); }
+          else if (x.dims.length === 1) add({ key: 'o' + x.i, section: x.sec || 'Other', label: x.lab, bq: x.lab, unit: /sq|m2/.test(x.u) ? 'm²' : x.u === 'ft' || x.u === 'm' || x.u === 'mm' ? 'm' : 'no.', qty: x.dims[0] * (x.hasAmt ? x.n : 1), working: `${f(x.dims[0])} as measured`, assumed: ['no rule for this line: taken as measured'], rx: x.L.split(' ')[0] });
+          else notes.push(`"${x.lab}" has no size, so no quantity was calculated.`);
+        });
+        out.forEach((q) => { q.qty = R(q.qty, 100); });
+        const ord = ['Floor area', 'Foundation', 'Earthworks', 'Concrete', 'Steel works', 'Carpentry', 'Walls and finishes', 'Doors and windows']; const rk = (q) => { const k = ord.indexOf(q.section); return k < 0 ? 99 : k; };
+        out.forEach((q, i) => { q._o = i; }); out.sort((a, b) => rk(a) - rk(b) || a._o - b._o);
+        if (openArea) notes.push(`Door and window openings deducted from wall and finishes: ${f(openArea)} m².`);
+        return { qty: out, notes, openArea };
+        function thTxt2(x) { return x.tt || (x.th ? mm(x.th) + ' mm' : ''); }
+      }
+      function measBqFrom(quantities) {
+        const order = ['Earthworks', 'Concrete', 'Steel works', 'Carpentry', 'Walls and finishes', 'Doors and windows']; const secs = [];
+        order.forEach((h) => { const items = quantities.filter((q) => q.bq && q.section === h).map((q) => ({ description: q.bq, unit: q.unit, qty: String(q.qty), measKey: q.key, qtySrc: 'from measurements: ' + q.working })); if (items.length) secs.push({ heading: h, items }); });
+        quantities.filter((q) => q.bq && !order.includes(q.section)).forEach((q) => { let s = secs.find((x) => x.heading === q.section); if (!s) { s = { heading: q.section, items: [] }; secs.push(s); } s.items.push({ description: q.bq, unit: q.unit, qty: String(q.qty), measKey: q.key, qtySrc: 'from measurements: ' + q.working }); });
+        secs.unshift({ heading: 'Preliminaries', items: [{ description: 'Setting out, supervision and site safety', unit: 'sum', qty: '1' }, { description: 'Temporary works, protection and hoarding', unit: 'sum', qty: '1' }, { description: 'Removal of rubbish and site clean-up', unit: 'sum', qty: '1' }] });
+        return { sections: secs };
+      }
+      const SCOPE_KEYWORDS = [
+        [/roof|zinc|sheet|purlin|rafter|gutter|fascia/i, 'Roofing', [['Strip off damaged roof sheeting and cart away', 'm²'], ['Supply and fix new roof sheeting complete with fixings', 'm²'], ['Repair or replace damaged purlins and rafters', 'm'], ['Supply and fix ridge and flashings', 'm'], ['Supply and fix gutters and downpipes', 'm']]],
+        [/wall|crack|block|masonry|plaster|render/i, 'Masonry and walls', [['Cut out cracked blockwork and make good', 'm²'], ['Repair cracks and re-plaster', 'm²'], ['Prepare and apply paint system', 'm²']]],
+        [/drain|flood|culvert|gully|sewer|septic/i, 'Drainage', [['Clear and desilt existing drains', 'm'], ['Construct or repair concrete drains', 'm'], ['Make good surrounding ground', 'sum']]],
+        [/fenc|gate|boundary/i, 'Fencing and gates', [['Remove damaged fencing', 'm'], ['Supply and install new fencing', 'm'], ['Supply and hang gates', 'no.']]],
+        [/window|louvre|glaz|door/i, 'Windows and doors', [['Remove damaged windows and doors', 'no.'], ['Supply and install new windows', 'no.'], ['Supply and hang new doors with ironmongery', 'no.']]],
+        [/electric|wiring|light|power|switch/i, 'Electrical', [['Isolate, test and remove damaged wiring', 'sum'], ['Supply and install wiring, switches and light fittings', 'sum'], ['Test, certify and obtain inspection', 'sum']]],
+        [/floor|tile|ceiling/i, 'Floors and ceilings', [['Remove damaged floor or ceiling finish', 'm²'], ['Supply and lay new finish', 'm²']]]
+      ];
+      function scopeFallback(brief, docText) {
+        const src = String(brief || '') + ' ' + String(docText || '');
+        const sections = [{ heading: 'Preliminaries', items: [['Setting out, supervision and site safety', 'sum'], ['Protection of existing works, hoarding, temporary services', 'sum'], ['Removal of rubbish and site clean-up', 'sum']] }];
+        SCOPE_KEYWORDS.forEach(([re, h, items]) => { if (re.test(src)) sections.push({ heading: h, items }); });
+        return { summary: 'Starter scope built from keywords only (no AI connected). Edit it to suit the site.', sections: sections.map((s) => ({ heading: s.heading, items: s.items.map(([d, u]) => ({ description: d, unit: u, qty: '', note: '' })) })), assumptions: ['Quantities to be measured on site.'], exclusions: [], siteChecks: [] };
+      }
+/* --- scope drafting --- */
+async function scopeDraftRun(){const e=est(),S=scopeOf(e);if(!S.brief.trim()&&!SC.files.length){toast('Add a document or write a short brief first');return}
+ SC.busy=true;SC.note='';render();let doc='';const skipped=[];
+ for(const f of SC.files){try{if(/\.pdf$/i.test(f.name))doc+=`\n--- ${f.name} ---\n`+await pdfText(f);else if(/\.docx$/i.test(f.name))doc+=`\n--- ${f.name} ---\n`+await docxToText(f);else if(/^image\//.test(f.type))skipped.push(f.name);else doc+=`\n--- ${f.name} ---\n`+await f.text()}catch{skipped.push(f.name)}}
+ doc=doc.slice(0,14000);let result=null;
+ const ex=scopeParseExisting(doc);
+ if(AI){try{const pj=await AI.json(`You are a quantity surveyor in Jamaica drafting a SCOPE OF WORKS for a construction repair or building project.
+Use only what the documents and brief show. Do not invent measurements: if a quantity is not stated, leave "qty" as an empty string. Use metric units (m, m2, m3, nr, sum). Use Jamaican BQ wording ("Allow for", "Supply and install", "Remove and cart away"). Always include a Preliminaries section (lump sums).
+If the document is already a scope of works with work packages and bullet points, keep each work package as a section and break every bullet into measurable BQ lines, keeping the original wording.
+BRIEF:\n${S.brief||'(none)'}\nDOCUMENT TEXT:\n${doc||'(none)'}
+Reply with JSON only: {"summary":"2-4 sentences","sections":[{"heading":"...","items":[{"description":"...","unit":"m2","qty":""}]}],"assumptions":["..."],"exclusions":["..."],"siteChecks":["..."]}`,{modelTier:'default'});
+   if(pj&&Array.isArray(pj.sections))result={summary:pj.summary||'',sections:pj.sections.map(s=>({heading:String(s.heading||'Section'),items:(s.items||[]).map(it=>({description:String(it.description||''),unit:tmUnit(it.unit),qty:it.qty==null?'':String(it.qty)}))})),assumptions:pj.assumptions||[],exclusions:pj.exclusions||[],siteChecks:pj.siteChecks||[]}}catch(err){SC.note='The AI could not draft it this time, so a starter scope was used. '}}
+ if(!result)result=ex.length?{summary:'Structure taken from your document. Each bullet is one line — add units and quantities.',sections:ex.map(s=>({heading:s.heading,items:s.items.map(i=>({description:i.description,unit:'',qty:''}))})),assumptions:['Quantities to be measured from drawings or on site.'],exclusions:[],siteChecks:[]}
+  :Object.assign(scopeFallback(S.brief,doc),{});
+ result.sections.forEach(s=>s.items.forEach(i=>{i.unit=tmUnit(i.unit)||guessUnit(i.description)}));
+ if(!AI&&!ex.length)SC.note+='Starter scope built from key words in your brief and documents — edit it to suit the site. ';
+ if(skipped.length)SC.note+='Not read: '+skipped.join(', ')+' (photos can’t be measured from). ';
+ mut(e=>{const S=scopeOf(e);Object.assign(S,{summary:result.summary,sections:result.sections,assumptions:result.assumptions||[],exclusions:result.exclusions||[],siteChecks:result.siteChecks||[]})});SC.busy=false;render()}
+/* --- scope → bill --- */
+function scopeToBill(e){const S=scopeOf(e);let n=0,secs=0;const hasPrel=e.sections.some(s=>/prelim/i.test(s.name));
+ S.sections.forEach(s=>{const items=s.items.filter(i=>String(i.description||'').trim());if(!items.length)return;if(hasPrel&&/prelim/i.test(s.heading))return;
+  let k=0;const sec={id:uid(),name:s.heading,items:items.map(i=>{const u=tmUnit(i.unit)||guessUnit(i.description),lump=/prelim/i.test(s.heading)||u==='sum';n++;return newItem({ref:String.fromCharCode(65+(k++%26)),desc:i.description,unit:lump&&!u?'sum':u,qty:lump?1:num(i.qty)})})};e.sections.push(sec);secs++});
+ if(e.meas&&e.meas.result)measFill(e);return{n,secs}}
+/* --- measurements --- */
+function measFill(e){let n=0;const pool=(e.meas&&e.meas.result?e.meas.result.qty:[]).filter(q=>q.bq);
+ e.sections.forEach(s=>s.items.forEach(it=>{if(it.hd||num(it.qty)||it.src!=='qty')return;const desc=String(it.desc||'');if(/\b(remove|repair|cut out|strip off|demolish|make good|damaged|clear)/i.test(desc))return;
+  const u=normU(it.unit),fw=/form ?work|shutter/i.test(desc);const hit=pool.find(q=>normU(q.unit)===u&&!!q.fw===fw&&q.rx&&new RegExp(q.rx,'i').test(desc));
+  if(hit){it.qty=hit.qty;it.note='From measurements: '+hit.working;n++}}));return n}
+function measToBill(e){const q=e.meas.result.qty;const b=measBqFrom(q);const hasPrel=e.sections.some(s=>/prelim/i.test(s.name));let n=0;
+ b.sections.forEach(s=>{if(hasPrel&&/prelim/i.test(s.heading))return;let k=0;e.sections.push({id:uid(),name:s.heading,items:s.items.map(i=>{n++;const u=tmUnit(i.unit);return newItem({ref:String.fromCharCode(65+(k++%26)),desc:i.description,unit:u,qty:num(i.qty),note:i.qtySrc||''})})})});return n}
+/* --- past jobs (Rate bank projects with quantities) --- */
+const jobMeta=name=>((LIB.jobs||{})[name]||{});
+function jobNames(){const m={};BANK.forEach(b=>{const k=b.project||'';if(!k)return;(m[k]=m[k]||{lines:0,q:0,val:0}).lines++;if(num(b.q)>0){m[k].q++;m[k].val+=num(b.q)*num(b.rate)}});return m}
+function jobFloor(name){const t=num(jobMeta(name).floor);if(t>0)return{val:t,derived:false};const L=BANK.filter(b=>b.project===name&&num(b.q)>0&&normU(b.unit)==='m2');
+ const sum=re=>L.filter(b=>re.test(b.desc)).reduce((a,b)=>a+num(b.q),0);const v=Math.max(sum(/floor.*(tile|screed|finish|slab|concrete)|(tile|screed|slab).*floor|suspended slab|ground slab/i),sum(/tiling|floor finish|vinyl/i));return{val:v>0?Math.round(v):0,derived:v>0}}
+function jobPool(units){const out=[];const J=jobNames();Object.keys(J).forEach(n=>{const F=jobFloor(n).val;BANK.forEach(b=>{if(b.project!==n||!(num(b.q)>0))return;const u=normU(b.unit);if(units&&!units.includes(u))return;out.push({t:bqTri(b.desc),u,q:num(b.q),ratio:F?num(b.q)/F:0,job:n})})});return out}
+function pjEstimate(e,F){const pool=jobPool(['m2','m','m3']).filter(x=>x.ratio>0);let n=0;if(!pool.length||!F)return{n,pool:pool.length};
+ e.sections.forEach(s=>s.items.forEach(it=>{if(it.hd||num(it.qty)||it.src!=='qty')return;const u=normU(it.unit);if(!['m2','m','m3'].includes(u))return;const tg=bqTri(it.desc);let best=[],top=0;
+  pool.forEach(c=>{if(c.u!==u)return;const sm=bqTextSim(tg,c.t,true);if(sm>=.5){best.push({sm,c});if(sm>top)top=sm}});best=best.filter(x=>x.sm>=top-.05).slice(0,5);if(!best.length)return;
+  const rs=best.map(x=>x.c.ratio).sort((a,b)=>a-b),med=rs[Math.floor(rs.length/2)];it.qty=rnd(med*F,1);it.note=`Estimated: ${med.toFixed(2)} per m² of floor, from ${best[0].c.job}${rs.length>1?' and '+(rs.length-1)+' other line(s)':''}`;n++}));return{n,pool:pool.length}}
+function pjScale(e,job,f){const pool=jobPool().filter(x=>x.job===job&&x.u&&x.u!=='sum');let n=0;
+ e.sections.forEach(s=>s.items.forEach(it=>{if(it.hd||num(it.qty)||it.src!=='qty')return;const u=normU(it.unit);if(!u||u==='sum')return;const tg=bqTri(it.desc);let best=null,top=.5;
+  pool.forEach(c=>{if(c.u!==u)return;const sm=bqTextSim(tg,c.t,true);if(sm>=top){top=sm;best=c}});if(!best)return;it.qty=rnd(best.q*f,2);it.note=`Scaled ×${f} from ${job}`;n++}));return n}
+function pjCostCheck(e,c){const F=num(e.gfa);const bills=c.direct+c.ps;if(!F||!bills)return '';const J=jobNames();const per=Object.keys(J).map(n=>{const fl=jobFloor(n).val;return fl&&J[n].val?J[n].val/fl:0}).filter(Boolean).sort((a,b)=>a-b);const mine=bills/F;
+ const lo=per.length&&mine<per[0]*.6,hi=per.length&&mine>per[per.length-1]*1.4;
+ return `<p style="margin:10px 0 0;font-size:14px" class="${lo||hi?'':'mut'}">${lo||hi?'⚠️ ':''}This bill works out at <b>J$${money(mine)}</b> per m² of floor${per.length?`; your past jobs ran J$${money(per[0])} to J$${money(per[per.length-1])} per m²${lo?' — this looks <b>low</b>: check for missing quantities':hi?' — this looks <b>high</b>':''}.`:'. Add floor areas to your past jobs (Cost library → Past jobs) to compare.'}</p>`}
+/* --- screen --- */
+function vScope(e){const S=scopeOf(e),c=calc(e),m=e.meas,J=jobNames(),jn=Object.keys(J).filter(n=>J[n].q);
+ const sec=(s,si)=>`<div class="scsec"><div class="row" style="gap:8px;flex-wrap:nowrap"><input class="sn" style="flex:1;min-width:0" data-k="sch" data-si="${si}" data-fk="sch${si}" value="${esc(s.heading)}" aria-label="Section heading"><button class="btn ic dng" data-act="scdelsec" data-si="${si}" aria-label="Remove section">×</button></div>
+  <table class="mt sct"><thead><tr><th>Description</th><th style="width:90px">Unit</th><th style="width:110px" class="num">Quantity</th><th style="width:44px"></th></tr></thead><tbody>${s.items.map((it,ii)=>`<tr><td><input data-k="sci" data-si="${si}" data-ii="${ii}" data-f="description" data-fk="scd${si}_${ii}" value="${esc(it.description)}"></td><td><input data-k="sci" data-si="${si}" data-ii="${ii}" data-f="unit" data-fk="scu${si}_${ii}" value="${esc(it.unit)}" placeholder="unit"></td><td><input class="n" data-k="sci" data-si="${si}" data-ii="${ii}" data-f="qty" data-fk="scq${si}_${ii}" value="${esc(it.qty)}" placeholder="to measure"></td><td><button class="btn ic dng" data-act="scdelit" data-si="${si}" data-ii="${ii}" aria-label="Remove line">×</button></td></tr>`).join('')}</tbody></table>
+  <button class="btn sm" data-act="scaddit" data-si="${si}">Add line</button></div>`;
+ const lists=[['assumptions','Assumptions'],['exclusions','Exclusions'],['siteChecks','Check or photograph on the site visit']].map(([k,t])=>`<label class="f">${t} <span class="mut" style="font-weight:400">(one per line)</span><textarea data-k="scl" data-f="${k}" data-fk="scl${k}" rows="3">${esc((S[k]||[]).join('\n'))}</textarea></label>`).join('');
+ const mrows=m?m.rows.map((r,i)=>`<tr>${['section','label','size','unit','amount'].map(f=>`<td><input ${f==='size'||f==='amount'?'class="n"':''} data-k="mr" data-i="${i}" data-f="${f}" data-fk="mr${f}${i}" value="${esc(r[f]??'')}"></td>`).join('')}<td><button class="btn ic dng" data-act="measdel" data-i="${i}" aria-label="Remove row">×</button></td></tr>`).join(''):'';
+ let secName='';const res=m&&m.result?m.result.qty.map(q=>{const h=q.section!==secName?`<tr class="hd"><td colspan="3"><b>${esc(secName=q.section)}</b></td></tr>`:'';return `${h}<tr${q.info?' class="mut"':''}><td>${esc(q.label)}<div class="mut" style="font-size:12px">${esc(q.working)}${q.assumed&&q.assumed.length?` · <span style="color:#b45309">${esc(q.assumed.join('; '))}</span>`:''}</div></td><td class="num"><b>${qf(q.qty)}</b></td><td>${esc(tmUnit(q.unit))}</td></tr>`}).join(''):'';
+ return `<section class="band"><h1 style="font-size:clamp(28px,4vw,40px);margin:0 0 6px">Scope &amp; measurements</h1><p class="mut" style="max-width:80ch;margin-top:0">Turn a site report or brief into a scope of works, calculate quantities from your site measurements, and fill gaps from your past jobs — then put it all into the bill of quantities.</p>
+ <div class="box"><h3>1 · Scope of works</h3>
+  <div class="g2"><label class="f">Title<input data-k="scope" data-f="title" data-fk="sct" value="${esc(S.title)}" placeholder="e.g. Emergency repairs, Frome Technical High School"></label>
+  <div class="f"><span style="font-weight:600;font-size:14px">Documents</span><div class="row" style="gap:8px;margin-top:4px"><button class="btn sm" data-act="scfiles">Add site report / scope (Word, PDF, text)</button>${SC.files.length?`<span class="mut" style="font-size:13px">${SC.files.map(f=>esc(f.name)).join(', ')}</span><button class="btn sm" data-act="scclear">Clear</button>`:'<span class="mut" style="font-size:13px">none yet</span>'}</div></div></div>
+  <label class="f">Brief — what happened, what the client wants, anything not in the documents<textarea data-k="scope" data-f="brief" data-fk="scb" rows="3">${esc(S.brief)}</textarea></label>
+  <div class="row" style="gap:8px"><button class="btn pri" data-act="scdraft" ${SC.busy?'disabled':''}>${SC.busy?'<span class="spin"></span> Working…':S.sections.length?'Draft it again':'Draft the scope of works'}</button><span class="mut" style="font-size:13px">${AI?'AI drafting is on.':'Without AI: keeps the structure of a scope you upload, or starts from key words in your brief.'}</span></div>
+  ${SC.note?`<p style="color:#b45309;font-size:14px;margin:8px 0 0">${esc(SC.note)}</p>`:''}
+  ${S.sections.length?`<label class="f" style="margin-top:14px">Summary of the site and the work<textarea data-k="scope" data-f="summary" data-fk="scs" rows="3">${esc(S.summary)}</textarea></label>${S.sections.map(sec).join('')}
+  <button class="btn" data-act="scaddsec">Add section</button><div class="g3" style="margin-top:14px">${lists}</div>
+  <div class="row" style="gap:8px;margin-top:12px"><button class="btn pri" data-act="sctobill">Put this scope into the bill</button><button class="btn" data-act="scword">Download scope as Word</button><button class="btn" data-act="scnew">Start a new scope</button></div>`:''}
+ </div>
+ <div class="box"><h3>2 · Site measurements</h3><p class="mut" style="margin-top:0;font-size:14px">Upload the measurement sheet (Excel or CSV with <b>ITEM, SIZE, UNIT</b> and <b>AMOUNT</b> columns). Feet and millimetres are converted to metres and every quantity is calculated by formula, with the working shown. Nothing is guessed — change a row and the quantities change.</p>
+  <div class="row" style="gap:8px"><button class="btn" data-act="measup">Upload measurement sheet</button>${m?`<button class="btn sm" data-act="measadd">Add row</button><button class="btn sm dng" data-act="measclear">Remove sheet</button>`:''}</div>
+  ${m?`<div class="scroll" style="margin-top:10px"><table class="mt sct"><thead><tr><th style="width:130px">Section</th><th>Item</th><th style="width:120px">Size</th><th style="width:70px">Unit</th><th style="width:80px">No.</th><th style="width:44px"></th></tr></thead><tbody>${mrows}</tbody></table></div>
+   <div class="row" style="gap:8px;margin-top:10px;align-items:flex-end"><label class="f" style="max-width:220px;margin:0">Column / stiffener height (m)<input data-k="mh" data-fk="mh" inputmode="decimal" value="${esc(m.height??3)}"></label><button class="btn pri" data-act="meascalc">Calculate quantities</button></div>
+   ${m.result?`<div class="scroll" style="margin-top:12px"><table class="mt"><tbody>${res}</tbody></table></div>${m.result.notes.length?`<p style="color:#b45309;font-size:14px">${m.result.notes.map(esc).join('<br>')}</p>`:''}
+   <div class="row" style="gap:8px;margin-top:10px"><button class="btn pri" data-act="meastobill">Build bills from these quantities</button><button class="btn" data-act="measfill">Fill blank quantities in my bill</button></div>`:''}`:''}
+ </div>
+ <div class="box"><h3>3 · Fill gaps from past jobs</h3><p class="mut" style="margin-top:0;font-size:14px">For lines still without a quantity, TALLYMARK can borrow from your past jobs — either in proportion to floor area, or scaled from one similar job. Past jobs are the projects in your Rate bank that were imported with quantities (Cost library → Past jobs).</p>
+  ${jn.length?`<div class="row" style="gap:8px;align-items:flex-end;flex-wrap:wrap"><label class="f" style="max-width:200px;margin:0">Floor area of this job (m²)<input data-k="est" data-f="gfa" data-fk="pjF" inputmode="decimal" value="${esc(e.gfa||'')}"></label><button class="btn" data-act="pjfill">Fill blanks by floor area</button></div>
+   <div class="row" style="gap:8px;align-items:flex-end;flex-wrap:wrap;margin-top:10px"><label class="f" style="max-width:280px;margin:0">Similar past job<select id="pjJob">${jn.map(n=>`<option>${esc(n)}</option>`).join('')}</select></label><label class="f" style="max-width:150px;margin:0">Size factor<input id="pjF" value="1" inputmode="decimal" title="1 = same size, 0.5 = half, 2 = double"></label><button class="btn" data-act="pjscale">Scale blanks from this job</button></div>${pjCostCheck(e,c)}`
+  :`<p style="margin:0">No past jobs with quantities yet. In <b>Cost library → Rate bank</b>, import past priced BQs with the <b>Quantity</b> column selected — each project becomes a past job.</p>`}
+  <p class="mut" style="font-size:13px;margin-bottom:0">Every quantity filled this way carries a note saying where it came from (click <b>Edit</b> on the line to see it). Check them before you rely on them.</p>
+ </div></section>`}
+function scopeWord(e){const S=scopeOf(e),BR=LIB.brand||{};const L=(k,t)=>(S[k]||[]).length?`<h2>${t}</h2><ul>${S[k].map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'';
+ const html=`<html><head><meta charset="utf-8"><title>${esc(S.title||e.name)}</title><style>body{font-family:Arial;font-size:11pt}h1{font-size:18pt;color:#086b45}h2{font-size:13pt;color:#086b45;margin-top:16pt}table{border-collapse:collapse;width:100%}td,th{border:1px solid #999;padding:4px 6px;font-size:10pt;vertical-align:top}th{background:#eee;text-align:left}</style></head><body>
+ ${BR.company?`<p><b>${esc(BR.company)}</b>${BR.address?'<br>'+esc(BR.address):''}</p>`:''}<h1>Scope of works — ${esc(S.title||e.name)}</h1><p>${esc(e.client||'')}${e.loc?' · '+esc(e.loc):''}</p>${S.summary?`<p>${esc(S.summary)}</p>`:''}
+ ${S.sections.map((s,i)=>`<h2>${i+1}. ${esc(s.heading)}</h2><table><tr><th style="width:40px">Item</th><th>Description</th><th style="width:60px">Unit</th><th style="width:70px">Qty</th></tr>${s.items.map((it,k)=>`<tr><td>${String.fromCharCode(65+k%26)}</td><td>${esc(it.description)}</td><td>${esc(it.unit)}</td><td>${esc(it.qty||'TBM')}</td></tr>`).join('')}</table>`).join('')}
+ ${L('assumptions','Assumptions')}${L('exclusions','Exclusions')}${L('siteChecks','Site checks')}${BR.preparedBy?`<p style="margin-top:24pt">Prepared by: ${esc(BR.preparedBy)}</p>`:''}</body></html>`;
+ dl(fname(e,'doc').replace(/\.doc$/,' - scope of works.doc'),html)}
+
 /* ---------- Duration forecast from past projects (time–cost model T = K·Cᴮ, fitted to your own projects) ---------- */
 const PTYPES=[['repair','Repair / renovation'],['new','New building'],['other','Other']];
 function durRecs(){const esc=num(LIB.esc??5)/100,yr=new Date().getFullYear();return (LIB.durs||[]).filter(r=>num(r.value)>0&&(num(r.act)>0||num(r.orig)>0)).map(r=>({...r,V:num(r.value)*Math.pow(1+esc,Math.max(0,yr-(num(r.year)||yr)))}))}
@@ -466,14 +755,14 @@ const ICO={home:IC('<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="
  ws:IC('<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>'),tk:IC('<path d="M3 17l6-6 4 4 8-8"/><path d="M3 21h18"/><circle cx="9" cy="11" r="1.4"/><circle cx="13" cy="15" r="1.4"/>'),sum:IC('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'),
  rs:IC('<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/>'),td:IC('<path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6l1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17"/>'),
  set:IC('<circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/>'),
- x:IC('<path d="M6 6l12 12M18 6L6 18"/>'),out:IC('<path d="M15 4h4v16h-4"/><path d="M10 8l-4 4 4 4"/><path d="M6 12h10"/>')};
+ x:IC('<path d="M6 6l12 12M18 6L6 18"/>'),sc:IC('<path d="M7 3h8l4 4v14H7z"/><path d="M15 3v4h4"/><path d="M10 12h6M10 16h6"/>'),out:IC('<path d="M15 4h4v16h-4"/><path d="M10 8l-4 4 4 4"/><path d="M6 12h10"/>')};
 function navHTML(e){const I=(v,l,ic)=>`<button class="si" data-act="view" data-v="${v}" aria-current="${(VIEW===v&&!(v==='lib'&&LIBTAB==='bank'))||(v==='bank'&&VIEW==='lib'&&LIBTAB==='bank')}">${ICO[ic||v]}<span>${l}</span></button>`;
  return `<button class="sbrand" data-act="view" data-v="home" aria-label="TALLYMARK home">${LOGO}<span>TALLYMARK</span></button>
  ${I('home','Home')}${I('lib','Cost library')}${I('bank','Rate bank')}
  ${e?`<div class="sproj"><div class="slab">Open project</div><div class="sname">${esc(e.name)}</div><div class="ssub">${esc([e.client,e.loc].filter(Boolean).join(' · ')||(e.mode==='qs'?'QS pre-tender estimate':'Contractor bid'))}</div>
-  ${I('ws','Bill of quantities')}${I('tk','Takeoff')}${I('sum','Summary')}${I('rs','Resources')}${I('td',e.mode==='qs'?'Tenders':'Sub quotes')}
+  ${I('sc','Scope & measurements')}${I('ws','Bill of quantities')}${I('tk','Takeoff')}${I('sum','Summary')}${I('rs','Resources')}${I('td',e.mode==='qs'?'Tenders':'Sub quotes')}
   <button class="si" data-act="closeproj" style="color:#8fb5a3;font-size:13px;min-height:34px">${ICO.x}<span>Close project</span></button></div>`:(()=>{const L=Object.values(ESTS).sort((a,b)=>b.upd-a.upd)[0];const P=(v,l,ic)=>`<button class="si sdim" data-act="pview" data-v="${v}" title="${L?'Opens '+esc(L.name):'Create an estimate first'}">${ICO[ic||v]}<span>${l}</span></button>`;
-  return `<div class="sproj"><div class="slab">Project screens</div><div class="ssub" style="margin-bottom:6px">${L?`Click <b>Open</b> on an estimate — or any screen below to open <b>${esc(L.name)}</b>`:'Create an estimate to use these'}</div>${P('ws','Bill of quantities')}${P('tk','Takeoff')}${P('sum','Summary')}${P('rs','Resources')}${P('td','Tenders / Sub quotes')}</div>`})()}
+  return `<div class="sproj"><div class="slab">Project screens</div><div class="ssub" style="margin-bottom:6px">${L?`Click <b>Open</b> on an estimate — or any screen below to open <b>${esc(L.name)}</b>`:'Create an estimate to use these'}</div>${P('sc','Scope & measurements')}${P('ws','Bill of quantities')}${P('tk','Takeoff')}${P('sum','Summary')}${P('rs','Resources')}${P('td','Tenders / Sub quotes')}</div>`})()}
  <div class="sfoot">${I('set','Settings')}<span class="sdot" id="sync" title="${esc(SYNC)}" data-s="${syncState()}"></span></div>${STANDALONE?`<button class="si slo" data-act="logout">${ICO.out}<span>Log out${SBUSER&&SBUSER.email?`<small>${esc(SBUSER.email)}</small>`:''}</span></button>`:''}`}
 const syncState=()=>/Synced|Saved to cloud/.test(SYNC)?'ok':/refused|Offline|failed|full|again/.test(SYNC)?'warn':'';
 
@@ -559,7 +848,7 @@ function bankView(sid,iid){const e=est(),s=e.sections.find(x=>x.id===sid),it=s&&
 function bankAddRows(rows,meta){let ctx='',n=0;const add=[];
  for(const r of rows){let rate=r.rate;if(rate==null&&r.amount!=null&&r.qty)rate=r.amount/r.qty;const d=String(r.desc||'').trim();
   if(rate==null||!(rate>0)){if(d&&r.qty==null&&!/carried|brought|summary|total|collection/i.test(d))ctx=d.length>60?d.slice(0,120):'';continue}if(!d)continue;
-  const full=(d.length<45&&ctx?ctx+' — ':'')+d;add.push({id:uid(),desc:full.slice(0,240),unit:r.unit||'',rate:rnd(rate,2),date:meta.date||'',project:meta.project||'',contractor:meta.contractor||'',loc:meta.loc||'',src:meta.src||'bq'});n++}
+  const full=(d.length<45&&ctx?ctx+' — ':'')+d;add.push({id:uid(),desc:full.slice(0,240),unit:r.unit||'',rate:rnd(rate,2),q:num(r.qty)>0?num(r.qty):undefined,date:meta.date||'',project:meta.project||'',contractor:meta.contractor||'',loc:meta.loc||'',src:meta.src||'bq'});n++}
  BANK.push(...add);bankSave();return n}
 const bankMeta=(t,v,fn)=>askBox(t,[{k:'project',label:'Project',v:v.project||''},{k:'contractor',label:'Contractor',v:v.contractor||''},{k:'date',label:'Date the rates were priced',type:'date',v:v.date||today()},{k:'loc',label:'Parish / location',v:v.loc||''},
  {k:'src',label:'Source',type:'select',v:v.src||'tender',opts:[['tender','Tender / priced BQ'],['claim','Contractor claim'],['variation','Variation'],['quote','Supplier / sub quote']]}],x=>{if(!x.project.trim()){toast('Name the project');return false}return fn(x)},'Add to rate bank');
@@ -626,7 +915,7 @@ function autoPrice(){const e=est();const res=[];
  mut(e=>{for(const s of e.sections)for(const it of s.items){if(it.hd||it.asm||num(it.rate)||it.kind)continue;
   const u1=normU(it.unit),lump=u1==='sum';
   if(!String(it.desc||'').trim()){continue}
-  if(!num(it.qty)&&!it.unit&&it.src==='qty'){res.push({it,s,why:'Looks like a heading (no quantity or unit). Rename the section to this, or delete the line.'});continue}
+  if(!num(it.qty)&&!it.unit&&it.src==='qty'&&String(it.desc).length<=50){res.push({it,s,why:'Looks like a heading (no quantity or unit). Rename the section to this, or delete the line.'});continue}
   // 1) closest rate build-up (same unit)
   let best=null,bs=0;if(!lump)for(const a of LIB.assemblies){const u2=normU(a.unit);if(u1&&u2&&u1!==u2)continue;const sc=sim(it.desc,a.name)+(u1&&u1===u2?.08:0);if(sc>bs){bs=sc;best=a}}
   const m=bankStats(it.desc,it.unit);
@@ -959,9 +1248,17 @@ function vRS(e){const{rows,manual,manN,c}=resSched(e);const tot=rows.reduce((a,g
 
 /* ---------- LIBRARY ---------- */
 function vLib(){const used={};Object.values(ESTS).forEach(e=>e.sections.forEach(s=>s.items.forEach(it=>{if(it.asm)used[it.asm]=(used[it.asm]||0)+1})));
- const tabs=`<div class="tool"><span class="seg"><button data-act="libtab" data-v="res" aria-pressed="${LIBTAB==='res'}">Resources (${LIB.resources.length})</button><button data-act="libtab" data-v="asm" aria-pressed="${LIBTAB==='asm'}">Rate build-ups (${LIB.assemblies.length})</button><button data-act="libtab" data-v="bank" aria-pressed="${LIBTAB==='bank'}">Rate bank (${BANK.length})</button><button data-act="libtab" data-v="dur" aria-pressed="${LIBTAB==='dur'}">Project durations (${(LIB.durs||[]).length})</button></span>
+ const tabs=`<div class="tool"><span class="seg"><button data-act="libtab" data-v="res" aria-pressed="${LIBTAB==='res'}">Resources (${LIB.resources.length})</button><button data-act="libtab" data-v="asm" aria-pressed="${LIBTAB==='asm'}">Rate build-ups (${LIB.assemblies.length})</button><button data-act="libtab" data-v="bank" aria-pressed="${LIBTAB==='bank'}">Rate bank (${BANK.length})</button><button data-act="libtab" data-v="jobs" aria-pressed="${LIBTAB==='jobs'}">Past jobs (${Object.keys(jobNames()).length})</button><button data-act="libtab" data-v="dur" aria-pressed="${LIBTAB==='dur'}">Project durations (${(LIB.durs||[]).length})</button></span>
   <input type="search" placeholder="Search" data-k="filter" data-fk="libf" value="${esc(FILTER)}" style="max-width:220px"><span class="grow"></span><span class="row" style="font-size:13px;gap:6px" title="Used for new estimates, Calibrate to market and RateCheck">Typical contractor markup: overheads <input data-k="trade" data-f="oh" data-fk="tro" inputmode="decimal" value="${trade().oh}" style="width:64px;min-height:34px;padding:4px 6px">% profit <input data-k="trade" data-f="prof" data-fk="trp" inputmode="decimal" value="${trade().prof}" style="width:64px;min-height:34px;padding:4px 6px">%</span></div>`;
  const f=FILTER.toLowerCase();
+ if(LIBTAB==='jobs'){const J=jobNames(),names=Object.keys(J).filter(n=>!f||n.toLowerCase().includes(f)).sort();
+  return tabs+`<section class="band"><div class="row" style="margin-bottom:6px"><h2 style="font-size:32px" class="grow">Past jobs</h2><button class="btn pri" data-act="bankimport">Import a past BQ</button></div>
+  <p class="mut" style="max-width:80ch;margin-top:0">Every project in your Rate bank is a past job. Imported <b>with quantities</b>, a job also teaches TALLYMARK how much of each item a building needs per m² of floor — used on <b>Scope &amp; measurements</b> to fill blank quantities and to check whether a new bill looks too low or too high. Add the floor area if you know it; otherwise it is worked out from the BQ's floor tiling or slab lines.</p>
+  ${names.length?`<div class="scroll"><table class="mt durt"><thead><tr><th>Job</th><th>Type of work</th><th class="num">Lines</th><th class="num">With quantities</th><th class="num">Bill value (J$)</th><th class="num">Floor area (m²)</th><th class="num">J$ per m²</th><th>Notes</th></tr></thead><tbody>
+  ${names.map(n=>{const m=jobMeta(n),F=jobFloor(n),k=`data-k="job" data-n="${esc(n)}"`,j=J[n];return `<tr><td><b>${esc(n)}</b></td><td><select ${k} data-f="type" data-fk="jt${esc(n)}"><option value="">—</option>${PTYPES.map(([v,l])=>`<option value="${v}" ${m.type===v?'selected':''}>${l}</option>`).join('')}</select></td>
+   <td class="num">${j.lines}</td><td class="num">${j.q||'<span class="mut">0 — re-import with the Quantity column</span>'}</td><td class="num">${j.val?money(j.val):'—'}</td>
+   <td><input class="n" ${k} data-f="floor" data-fk="jf${esc(n)}" inputmode="decimal" value="${num(m.floor)?esc(m.floor):''}" placeholder="${F.derived?F.val+' (from BQ)':''}" style="max-width:150px;min-width:130px"></td><td class="num">${F.val&&j.val?money(j.val/F.val):'—'}</td>
+   <td><input ${k} data-f="notes" data-fk="jn${esc(n)}" value="${esc(m.notes||'')}" placeholder="storeys, construction…"></td></tr>`}).join('')}</tbody></table></div>`:'<p>No past jobs yet — import a priced BQ.</p>'}</section>`}
  if(LIBTAB==='dur'){const L=LIB.durs||[];const R=durRecs();
   return tabs+`<section class="band"><div class="row" style="margin-bottom:6px"><h2 style="font-size:32px" class="grow">Project durations</h2><button class="btn pri" data-act="duradd">Add past project</button></div>
   <p class="mut" style="max-width:78ch;margin-top:0">Enter projects you know: the contract sum, the contract period, and how long they <b>actually</b> took. TALLYMARK fits a time–cost curve to <i>your</i> projects (bigger jobs take longer, but not in direct proportion) and gives every new estimate a likely duration, a safe allowance and a best case. Older contract sums are brought up to today with your escalation rate. The more projects — and the more actual finish times — the sharper the forecast.</p>
@@ -1128,7 +1425,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-act]');i
  case'delest':confirmBox(`Delete “${ESTS[d.id].name}”? This removes it from every device.`,'Delete estimate',()=>{delete ESTS[d.id];LS.del('e.'+d.id);LIB.del=[...(LIB.del||[]),d.id].slice(-500);saveLib();writeIndex();cloud('e_'+d.id,null);if(CUR===d.id)CUR=null;render()});break;
  case'backup':dl('TALLYMARK backup '+today()+'.json',JSON.stringify({forge:1,lib:LIB,bank:BANK,estimates:Object.values(ESTS)}));break;
  case'importjson':pickFile('.json').then(async f=>{if(!f)return;try{const o=JSON.parse(await f.text());if(!o.forge)throw 0;let n=0;(o.estimates||[]).forEach(x=>{if(x&&x.id&&x.sections){ESTS[x.id]=x;saveEst(x);n++}});
-  if(o.lib&&o.lib.resources){LIB=o.lib;idx();saveLib()}if(Array.isArray(o.bank)){const have=new Set(BANK.map(b=>b.id));BANK.push(...o.bank.filter(b=>b&&b.id&&!have.has(b.id)));bankSave()}const bn=Array.isArray(o.bank)?o.bank.length:0;toast([n?`Restored ${n} estimate${n===1?'':'s'}`:'',o.lib?'your cost library':'',bn?`${bn} rates added to the Rate Bank`:''].filter(Boolean).join(', ')||'Nothing to restore in that file');render()}catch{toast('That is not a TALLYMARK backup file')}});break;
+  if(o.lib&&o.lib.resources){LIB=o.lib;idx();saveLib()}let bn=0,bq=0;if(Array.isArray(o.bank)){const have=new Map(BANK.map(b=>[b.id,b]));o.bank.forEach(b=>{if(!b||!b.id)return;const h=have.get(b.id);if(!h){BANK.push(b);bn++}else if(num(b.q)>0&&!(num(h.q)>0)){h.q=num(b.q);bq++}});BMC.clear();bankSave()}toast([n?`Restored ${n} estimate${n===1?'':'s'}`:'',o.lib?'your cost library':'',bn?`${bn} rates added to the Rate Bank`:'',bq?`quantities added to ${bq} Rate Bank lines (see Cost library → Past jobs)`:''].filter(Boolean).join(', ')||'Nothing to restore in that file');render()}catch{toast('That is not a TALLYMARK backup file')}});break;
  case'undo':undo();break;
  case'addsec':{const nid=uid();mut(e=>e.sections.push({id:nid,name:'New section',items:[newItem({ref:'A'})]}));setTimeout(()=>{const x=document.querySelector(`input[data-fk="sn${nid}"]`);if(x){x.scrollIntoView({behavior:'smooth',block:'center'});x.focus();x.select()}},60);toast('New section added at the bottom — type its name');break}
  case'sectog':mut(()=>{const s=sec();s.col=!s.col});break;
@@ -1181,6 +1478,26 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-act]');i
  case'pview':{const L=Object.values(ESTS).sort((a,b)=>b.upd-a.upd)[0];if(!L){toast('Create an estimate first — Home → New estimate');break}CUR=L.id;VIEW=d.v;document.body.classList.remove('navopen');render();break}
  case'contmode':mut(e=>{e.mk.contMode=d.v==='sum'?'sum':'pct'});break;
  case'contmove':mut(e=>{moveCont(e)});toast(`Contingency moved to the Summary as J$${money(est().mk.contSum)}`);break;
+ case'scfiles':pickFiles('.docx,.pdf,.txt,.md,image/*').then(f=>{if(f.length){SC.files=SC.files.concat(f);render()}});break;
+ case'scclear':SC.files=[];render();break;
+ case'scdraft':scopeDraftRun();break;
+ case'scnew':if(confirm('Clear this scope and start again? The bill is not affected.')){mut(e=>{e.scope=null});SC.files=[];SC.note=''}break;
+ case'scaddsec':mut(e=>{scopeOf(e).sections.push({heading:'New section',items:[{description:'',unit:'',qty:''}]})});break;
+ case'scdelsec':mut(e=>{scopeOf(e).sections.splice(+d.si,1)});break;
+ case'scaddit':mut(e=>{scopeOf(e).sections[+d.si].items.push({description:'',unit:'',qty:''})});break;
+ case'scdelit':mut(e=>{scopeOf(e).sections[+d.si].items.splice(+d.ii,1)});break;
+ case'sctobill':{let r;mut(e=>{r=scopeToBill(e)});VIEW='ws';render();toast(r.n?`Added ${r.n} lines in ${r.secs} bills. Now pricing them…`:'Nothing to add — the scope has no lines');if(r.n)setTimeout(autoPrice,400);break}
+ case'scword':scopeWord(est());break;
+ case'measup':pickFile('.xlsx,.xls,.csv,.ods').then(async f=>{if(!f)return;if(!window.XLSX){toast('The spreadsheet reader is still loading — try again shortly');return}try{const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});let best=null;for(const n of wb.SheetNames){const r=measParseSheet(XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,defval:'',raw:true}));if(r.rows.length&&(!best||r.rows.length>best.rows.length))best=r}
+   if(!best){toast('No sheet with ITEM and SIZE columns was found');return}mut(e=>{e.meas={rows:best.rows,title:best.title||f.name,height:3,result:null}});toast(`${best.rows.length} measurement rows read — check them, then Calculate`)}catch{toast('Could not read that file')}});break;
+ case'measadd':mut(e=>{e.meas.rows.push({section:'',label:'',size:'',unit:'m',amount:''});e.meas.result=null});break;
+ case'measdel':mut(e=>{e.meas.rows.splice(+d.i,1);e.meas.result=null});break;
+ case'measclear':if(confirm('Remove the measurement sheet from this estimate?'))mut(e=>{e.meas=null});break;
+ case'meascalc':mut(e=>{e.meas.result=measCalc(e.meas.rows,{height:e.meas.height})});toast('Quantities calculated');break;
+ case'meastobill':{let n=0;mut(e=>{n=measToBill(e)});VIEW='ws';render();toast(`Added ${n} measured lines to the bill. Now pricing them…`);if(n)setTimeout(autoPrice,400);break}
+ case'measfill':{let n=0;mut(e=>{n=measFill(e)});toast(n?`Filled ${n} blank quantities from your measurements`:'No blank lines in the bill matched the measured quantities');break}
+ case'pjfill':{const F=num(est().gfa);if(!F){toast('Type the floor area of this job first');break}let r;mut(e=>{r=pjEstimate(e,F)});toast(r.n?`Filled ${r.n} blank quantities from past jobs — check them`:r.pool?'No blank m², m or m³ lines matched your past jobs':'Your past jobs need floor areas (Cost library → Past jobs)');break}
+ case'pjscale':{const job=$('#pjJob').value,f=num($('#pjF').value);if(!f){toast('Give a size factor — 1 = same size, 0.5 = half');break}let n=0;mut(e=>{n=pjScale(e,job,f)});toast(n?`Scaled ${n} blank quantities from ${job} — check them`:'No blank lines matched that job');break}
  case'duradd':libMut(()=>{(LIB.durs=LIB.durs||[]).push({id:uid(),name:'',type:'repair',value:0,year:new Date().getFullYear(),orig:'',act:''})});setTimeout(()=>{const x=[...document.querySelectorAll('input[data-k="dur"][data-f="name"]')].pop();if(x){x.focus();x.scrollIntoView({block:'center'})}},50);break;
  case'durdel':libMut(()=>{LIB.durs=(LIB.durs||[]).filter(r=>r.id!==d.id)});break;
  case'usedur':mut(e=>{e.dur=num(d.v)});toast(`Contract duration set to ${d.v} weeks`);break;
@@ -1215,6 +1532,12 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-act]');i
  }});
 main.addEventListener('change',ev=>{const n=ev.target,d=n.dataset,k=d.k,e=est();if(!k||k==='filter'||k==='adj')return;const v=n.value;
  if(k==='sec')mut(e=>{const s=e.sections.find(x=>x.id===d.s);s.name=v});
+ else if(k==='scope')mut(e=>{scopeOf(e)[d.f]=v});
+ else if(k==='sch')mut(e=>{scopeOf(e).sections[+d.si].heading=v});
+ else if(k==='sci')mut(e=>{const it=scopeOf(e).sections[+d.si].items[+d.ii];if(it)it[d.f]=d.f==='unit'?tmUnit(v):v});
+ else if(k==='scl')mut(e=>{scopeOf(e)[d.f]=v.split('\n').map(x=>x.trim()).filter(Boolean)});
+ else if(k==='mr')mut(e=>{const r=e.meas.rows[+d.i];if(r)r[d.f]=v;e.meas.result=null});
+ else if(k==='mh')mut(e=>{e.meas.height=num(v)||3;e.meas.result=null});
  else if(k==='it')mut(e=>{const s=e.sections.find(x=>x.id===d.s),it=s.items.find(x=>x.id===d.i);if(d.f==='qty'||d.f==='rate')it[d.f]=num(v);else it[d.f]=v});
  else if(k==='est')mut(e=>{if(d.f==='gfa')e.gfa=num(v);else if(d.f==='dur')e.dur=Math.max(0,num(v));else if(d.f==='mode'){e.mode=v}else e[d.f]=v});
  else if(k==='mk')mut(e=>e.mk[d.f]=num(v));
@@ -1229,6 +1552,7 @@ main.addEventListener('change',ev=>{const n=ev.target,d=n.dataset,k=d.k,e=est();
  else if(k==='res')libMut(()=>{const r=LIB.resources.find(x=>x.id===d.r);r[d.f]=d.f==='rate'?num(v):v});
  else if(k==='asm')libMut(()=>{AM[ASEL][d.f]=d.f==='mf'?num(v):v});
  else if(k==='esc')libMut(()=>{LIB.esc=num(v)});
+ else if(k==='job')libMut(()=>{LIB.jobs=LIB.jobs||{};const j=LIB.jobs[d.n]=LIB.jobs[d.n]||{};j[d.f]=d.f==='floor'?num(v):v});
  else if(k==='dur')libMut(()=>{const r=(LIB.durs||[]).find(x=>x.id===d.id);if(r)r[d.f]=['value','orig','act','year'].includes(d.f)?num(v):v});
  else if(k==='brand')libMut(()=>{LIB.brand=Object.assign(LIB.brand||{},{[d.f]:v.trim()})});
  else if(k==='libset')libMut(()=>{LIB[d.f]=num(v)});
@@ -1252,7 +1576,7 @@ document.addEventListener('keydown',ev=>{if(!$('#modal').hidden)return;const inF
 let RW;window.addEventListener('resize',()=>{clearTimeout(RW);RW=setTimeout(()=>{if(VIEW==='tk'&&TK.zoom===0)render()},200)});
 
 /* ---------- self-update (hosted copy checks for a newer version) ---------- */
-const APPVER='20261206210141';let UPD=null;
+const APPVER='20261206210948';let UPD=null;
 async function checkUpdate(){if(!STANDALONE||!/^https?:$/.test(location.protocol)||UPD)return;
  try{const r=await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(new RegExp('const APP'+'VER=.([0-9]+).'));
   if(m&&m[1]!==APPVER&&m[1]!=='dev'){UPD=m[1];if(document.hidden){location.replace(location.pathname+'?v='+UPD);return}
@@ -1268,7 +1592,7 @@ function doRender(){const a=document.activeElement,fk=a&&a.dataset?a.dataset.fk:
  const sx=window.scrollX,sy=window.scrollY,e=est();if(!['home','lib','set'].includes(VIEW)&&!e)VIEW='home';
  const tw=$('#tkWrap'),ts=tw?[tw.scrollLeft,tw.scrollTop]:null;
  $('#nav').innerHTML=navHTML(e);
- try{main.innerHTML=VIEW==='home'?vHome():VIEW==='set'?vSet():VIEW==='lib'?vLib():VIEW==='ws'?vWS(e):VIEW==='tk'?vTK(e):VIEW==='sum'?vSum(e):VIEW==='rs'?vRS(e):vTD(e)}catch(err){console.error(err);main.innerHTML=`<section class="band"><h2>Something went wrong drawing this view.</h2><p class="mut">${esc(err&&err.message)}</p><button class="btn" data-act="view" data-v="home">Back to Home</button></section>`}
+ try{main.innerHTML=VIEW==='home'?vHome():VIEW==='set'?vSet():VIEW==='lib'?vLib():VIEW==='ws'?vWS(e):VIEW==='sc'?vScope(e):VIEW==='tk'?vTK(e):VIEW==='sum'?vSum(e):VIEW==='rs'?vRS(e):vTD(e)}catch(err){console.error(err);main.innerHTML=`<section class="band"><h2>Something went wrong drawing this view.</h2><p class="mut">${esc(err&&err.message)}</p><button class="btn" data-act="view" data-v="home">Back to Home</button></section>`}
  if(VIEW==='tk'){tkPaint().then(()=>{const w=$('#tkWrap');if(w&&ts){w.scrollLeft=ts[0];w.scrollTop=ts[1]}})}
  if(fk){const n=main.querySelector(`[data-fk="${CSS.escape(fk)}"]`);if(n){n.focus({preventScroll:true});if(sel)try{n.setSelectionRange(...sel)}catch{}}}
  window.scrollTo(sx,sy);LS.set('view',{VIEW,CUR})}
@@ -1298,7 +1622,7 @@ async function cloudMerge(){if(!cloudOn())return;setSync('Syncing…');
  if(CUR&&!ESTS[CUR]){CUR=null;VIEW='home'}writeIndex();idx();libUpgrade();setSync(SB?'Synced · '+(SBUSER&&SBUSER.email||'cloud'):'Synced to your account');render()}
 /* ---------- How to use (Settings) ---------- */
 const HELP=[
-['Finding your way around',`<p>The green sidebar is always on the left.</p><ul><li><b>Home</b> — your estimates, totals and quick buttons (New estimate, RateCheck, Compare).</li><li><b>Cost library</b> — your resources (labour, materials, plant, subcontract) and rate build-ups.</li><li><b>Rate bank</b> — real rates collected from past priced BQs.</li><li>When a project is open, its name appears under <b>Open project</b> with its screens: <b>Bill of quantities, Takeoff, Summary, Resources, Tenders</b>. <b>Close project</b> takes you back to Home. With no project open those screens show greyed out — click <b>Open</b> on an estimate, or click a greyed screen to open your most recent estimate.</li><li><b>Settings</b> and <b>Log out</b> are at the bottom. The small dot beside Settings shows saving: <b>green</b> = synced to the cloud, <b>amber</b> = saved on this computer only (offline or not signed in). Hover over it for details.</li></ul>`],
+['Finding your way around',`<p>The green sidebar is always on the left.</p><ul><li><b>Home</b> — your estimates, totals and quick buttons (New estimate, RateCheck, Compare).</li><li><b>Cost library</b> — your resources (labour, materials, plant, subcontract) and rate build-ups.</li><li><b>Rate bank</b> — real rates collected from past priced BQs.</li><li>When a project is open, its name appears under <b>Open project</b> with its screens: <b>Scope &amp; measurements, Bill of quantities, Takeoff, Summary, Resources, Tenders</b>. <b>Close project</b> takes you back to Home. With no project open those screens show greyed out — click <b>Open</b> on an estimate, or click a greyed screen to open your most recent estimate.</li><li><b>Settings</b> and <b>Log out</b> are at the bottom. The small dot beside Settings shows saving: <b>green</b> = synced to the cloud, <b>amber</b> = saved on this computer only (offline or not signed in). Hover over it for details.</li></ul>`],
 ['Signing in, logging out and passwords',`<ul><li>TALLYMARK asks you to sign in every time it opens. If you’ve signed in before, your email is filled in — just type your password.</li><li>No internet? You can still sign in with the password you last used <i>on that computer</i>. Your work syncs when you’re back online. The first sign-in on a new computer needs the internet.</li><li><b>Log out</b> (bottom of the sidebar) locks the app. Your estimates stay saved.</li><li>Forgot your password? On the sign-in screen type your email and click <b>Forgot password?</b> — a reset link is emailed to you.</li></ul>`],
 ['Starting a new estimate',`<ol><li>Home → <b>New estimate</b>.</li><li>Enter the project name, client and location.</li><li>Choose the <b>mode</b>: <b>Contractor bid</b> (pricing to win work) or <b>QS pre-tender</b> (client-side estimate). This changes the default markups and how the printed bills are worded.</li><li>Pick a starting point: a blank bill, or standard GOJ-style bills (school repair &amp; renovation, or new building). You can add standard bills later with <b>Add standard bills</b>.</li></ol><p>Preliminaries in the standard bills come in as <b>lump sums</b> (1 Item each). Change each amount to suit the job.</p>`],
 ['Building the bill of quantities',`<ul><li><b>Add section</b> (green button at the top of the bill) creates a new bill at the bottom, e.g. after Preliminaries add Substructure. It jumps there with the name selected — just type the new name. Click a section’s title to rename it; use ↑ ↓ to reorder, ▾ to fold it away, × to delete it.</li><li><b>Add item</b> adds a line. Type the description, quantity and unit straight into the row.</li><li><b>Edit</b> on a row opens the item’s details — how it is priced and where its quantity comes from (see the next topic).</li><li><b>Filter items</b> finds lines by description. <b>Undo</b> (or Ctrl+Z) reverses the last change.</li><li>The black pill at the top shows the net total. The bar along the bottom splits it into labour, materials, plant and subcontract.</li><li>The <b>Mix</b> bar on each row shows that rate’s labour / materials / plant / subcontract split.</li></ul>`],
@@ -1308,6 +1632,8 @@ const HELP=[
 ['Alternatives (design changes and options)',`<p>On a section, click <b>Make alternative</b>. Choose whether it <b>replaces</b> that bill if chosen (e.g. concrete roof instead of zinc) or is an <b>extra option</b> on top (e.g. add a covered walkway). Price it like any bill. Switch it in or out at any time — the Summary and printed bills show exactly what it adds or omits.</p>`],
 ['Takeoff — measuring from drawings',`<ol><li>Open the <b>Takeoff</b> screen and click <b>Add drawing</b> (PDF or picture). Use ‹ › to change pages and <b>Fit</b> to see the whole sheet.</li><li><b>Calibrate</b> each page first: click two points whose real distance you know (e.g. a dimensioned wall) and type that length.</li><li>Measure with <b>Length</b>, <b>Area</b>, <b>Count</b> or <b>Wall</b> (wall length × height, minus doors and windows). Click points on the drawing, then <b>Finish (Enter)</b>; <b>Cancel (Esc)</b> abandons it.</li><li><b>Auto-count</b>: draw a box around one symbol (e.g. a light fitting) and TALLYMARK finds the matching ones.</li><li>Link each measurement to a bill item so its quantity follows the drawing.</li><li>New drawing revision? <b>Compare revision</b> lays the new one over the old and highlights what changed.</li></ol><p>Drawings are saved on the computer they were added on. To also keep them in the cloud, run the drawing-storage SQL once (Settings → Cloud &amp; data).</p>`],
 ['Summary — markups, totals and revisions',`<ul><li><b>Project</b>: floor area (gives cost per m²), <b>contract duration</b> in weeks (used for the cash-flow forecast), and the mode.</li><li><b>Markups</b>: preliminaries %, overheads %, profit %, contingency %, bonds &amp; insurance %, GCT %. <b>General contingency</b> is added to the project cost on its own line — never put it in the bill as an item. Choose <b>Sum (J$)</b> for a plain amount or <b>% of cost</b>. New estimates start at the % in <b>Settings → Defaults</b>. They are applied in that order. Contractor profit is normally 20–35% <i>after</i> all costs are worked out.</li><li><b>What-if prices</b>: raise or lower labour, materials, plant or subcontract by a % to test the effect.</li><li><b>Cash-flow forecast</b>: month-by-month spend (needs the duration).</li><li><b>Save revision</b> keeps a snapshot so you can see how the price moved. <b>Freeze pricing</b> locks the rates so later Cost library changes don’t alter this estimate.</li></ul>`],
+['Scope of works & measurements',`<p>Open an estimate and click <b>Scope &amp; measurements</b> in the sidebar. It has three parts:</p><ol><li><b>Scope of works</b> — add the site report or an existing scope (Word, PDF or text) and write a short brief, then click <b>Draft the scope of works</b>. If your document is already a scope with work packages and bullets, its structure is kept. Edit the sections and lines, the assumptions, exclusions and site checks. <b>Download scope as Word</b> gives you the document; <b>Put this scope into the bill</b> turns every line into bill items and prices them.</li><li><b>Site measurements</b> — upload the measurement sheet (Excel/CSV with ITEM, SIZE, UNIT, AMOUNT). Feet and mm become metres; floor areas, walls net of doors and windows, concrete volumes, steel and formwork are calculated by formula, each with its working. <b>Build bills from these quantities</b> adds them as bill items; <b>Fill blank quantities in my bill</b> puts them into matching lines you already have.</li><li><b>Fill gaps from past jobs</b> — for lines still blank, borrow quantities in proportion to floor area, or scale them from one similar past job. Every borrowed quantity carries a note saying where it came from. It also tells you if the bill’s cost per m² looks too low or too high against your past jobs.</li></ol>`],
+['Past jobs',`<p>Cost library → <b>Past jobs</b> lists every project in your Rate bank. Import past priced BQs <b>with the Quantity column selected</b> so TALLYMARK learns how much of each item a building needs per m² of floor. Add each job’s floor area if you know it (otherwise it is worked out from the BQ’s floor lines) and its type of work.</p>`],
 ['Duration forecast',`<p>TALLYMARK can suggest how long a job will take, based on <i>your</i> past projects.</p><ol><li>Cost library → <b>Project durations</b> → <b>Add past project</b>. Enter the name, type of work, contract sum, year, the contract period in weeks, and the actual weeks taken (if finished). Your PROMETHEUS jobs are ideal.</li><li>On an estimate’s <b>Summary → Project</b>, set the <b>Type of work</b>. The <b>Duration forecast</b> box shows a <b>likely</b> duration (half of similar jobs took longer), a <b>safe allowance</b> (8 in 10 finished within it) and a <b>best case</b>, plus the typical over-run on your projects.</li><li>Click <b>Use … weeks</b> to put it in the contract duration.</li></ol><p><b>How it works it out:</b> bigger jobs take longer, but not in direct proportion — a job twice the size does not take twice as long. TALLYMARK draws that curve through <i>your</i> projects (older contract sums are brought up to today with your escalation rate). How far your past jobs landed either side of the curve gives the likely, safe and best figures. Until you enter actual finish times it works from contract periods plus your typical over-run.</p><p>It needs at least 2 projects; with fewer than 5 the range is kept wide. If 3 or more projects match the type of work, only those are used. The more projects and actual finish times you enter, the sharper it gets.</p>`],
 ['Resources schedule',`<p>Totals every resource the whole job needs — labour hours, bags of cement, steel, plant days — with quantities and cost. Use it for ordering and checking. <b>Download schedule (.xlsx)</b> gives it to you in Excel.</p>`],
 ['Tenders and sub-contractor quotes',`<ul><li>QS mode: add each <b>tenderer</b>. Contractor mode: add each <b>sub-contractor quote</b>.</li><li>Import their priced BQ (or type rates manually). Every rate is set against your estimate (with your overheads and profit) and the variance % is shown, so high and low rates stand out.</li><li><b>Save to rate bank</b> keeps their rates as market evidence. <b>Download comparison</b> gives you the comparison in Excel.</li></ul>`],
