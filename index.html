@@ -323,14 +323,14 @@ const STAGES=[[1,'Preliminaries',/prelim/],[2,'Demolitions & removals',/demoli|r
 const stageSet=t=>{t=String(t||'').toLowerCase();return STAGES.filter(s=>s[2].test(t)).map(s=>s[0])};
 const stageOf=t=>{const s=stageSet(t);return s.length?s[0]:0};
 // Item stage: what the line is (its fingerprint) decides the bill; then its own words; then the heading it came under
-const FPST={block:6,render:9,roughcast:9,paint:9,tile:9,ceiling:9,zinc:7,ply:7,roofframe:7,gutter:7,fascia:7,downpipe:7,concrete:5,steel:5,formwork:5,window:8,door:8,grill:8,fill:3,excav:3,wc:10,basin:10,tank:10,lightpt:11,fitting:11,socket:11,panel:11};
+const FPST={circuit:11,subbase:12,waterproof:7,aircon:11,fridge:11,paving:12,marking:12,block:6,render:9,roughcast:9,paint:9,tile:9,ceiling:9,zinc:7,ply:7,roofframe:7,gutter:7,fascia:7,downpipe:7,concrete:5,steel:5,formwork:5,window:8,door:8,grill:8,fill:3,excav:3,wc:10,basin:10,tank:10,lightpt:11,fitting:11,socket:11,panel:11};
 function itemStage(desc,heading){const h=stageOf(heading);if(h===1||h===13)return h;const d=String(desc||'').toLowerCase();
  if(/remove|demolish|break out|take down|strip out|cart away/.test(d)&&!/supply|install|new\b/.test(d))return 2;
  const f=fpOf(d).split('+')[0];if(f&&FPST[f]){const st=FPST[f];if(st===5&&/footing|foundation|stiffener f|isolated/.test(d))return 4;return st}
  return stageOf(desc)||h||12.5}
 function secStage(s){const st=stageSet(s.name);if(st.length)return st[0];const it=s.items.find(i=>!i.hd&&stageOf(i.desc));return it?stageOf(it.desc):12.5}
 // Fingerprint of what a line is, so "Blockwork 150 mm" and "Construct block walling" are recognised as the same work
-const FP=[['block',/block|walling/],['render',/render|plaster(?!board)/],['roughcast',/rough ?cast/],['paint',/paint|emulsion|enamel/],['tile',/til(e|ing)/],['ceiling',/ceiling/],['zinc',/zinc|roof(ing)? sheet|sheeting/],['ply',/plywood|sheathing/],['roofframe',/rafter|purlin|roof structure|truss/],
+const FP=[['waterproof',/waterproof|membrane/],['circuit',/supply circuit|isolator/],['aircon',/air.?condition|split unit/],['fridge',/fridge|refrigerator/],['paving',/asphalt|paving/],['subbase',/marl|sub-?base/],['marking',/line marking/],['block',/block|walling/],['render',/render|plaster(?!board)/],['roughcast',/rough ?cast/],['paint',/paint|emulsion|enamel/],['tile',/til(e|ing)/],['ceiling',/ceiling/],['zinc',/zinc|roof(ing)? sheet|sheeting/],['ply',/plywood|sheathing/],['roofframe',/rafter|purlin|roof structure|truss/],
  ['gutter',/gutter/],['fascia',/fascia/],['downpipe',/down ?pipe/],['concrete',/concrete/],['steel',/reinforc|rebar|high.?yield/],['formwork',/formwork|shutter/],['window',/window|louvre/],['door',/\bdoors?\b/],['grill',/burglar|grill/],
  ['fill',/back ?fill|filling|hardcore/],['excav',/excavat/],['wc',/water closet|\bwc\b/],['basin',/basin|sink/],['tank',/water tank|\btank\b/],['lightpt',/lighting point|light point/],['fitting',/light fitting|\bled\b/],['socket',/socket|outlet/],['panel',/distribution panel|panel ?board/]];
 const EL=[['roofslab',/roof slab|suspended slab|soffit/],['floorslab',/floor slab|ground (floor )?slab|floor/],['slab',/slab/],['column',/column/],['beam',/beam/],['lintel',/lintel/],['footing',/footing|foundation|base/],['stiffener',/stiffener/],['metal',/metal/]];
@@ -570,6 +570,56 @@ function pickFiles(accept){return new Promise(res=>{const i=document.createEleme
         SCOPE_KEYWORDS.forEach(([re, h, items]) => { if (re.test(src)) sections.push({ heading: h, items }); });
         return { summary: 'Starter scope built from keywords only (no AI connected). Edit it to suit the site.', sections: sections.map((s) => ({ heading: s.heading, items: s.items.map(([d, u]) => ({ description: d, unit: u, qty: '', note: '' })) })), assumptions: ['Quantities to be measured on site.'], exclusions: [], siteChecks: [] };
       }
+/* ---------- Brief → scope without AI: one heading per building/area named in the brief, every clause turned into work lines ---------- */
+const NUMW={one:1,a:1,an:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,fifteen:15,twenty:20};
+const tidyBrief=t=>String(t||'').replace(/dam+a?ge/gi,'damage').replace(/dmage|damgae/gi,'damage').replace(/takin[a-z]*g/gi,'taking').replace(/leakin[a-z]*/gi,'leaking').replace(/condition(ing|er)?\s+units?/gi,'conditioning units').replace(/\s+/g,' ');
+const cap=s=>s.replace(/\b([a-z])/g,(m,c)=>c.toUpperCase()).replace(/\b(Of|And|To|The)\b/g,w=>w.toLowerCase());
+function placeOf(c){c=c.toLowerCase();let m;
+ if(m=c.match(/classroom\s+block\s+([a-z0-9]{1,3})\b/))return 'Classroom Block '+m[1].toUpperCase();
+ if(m=c.match(/\bblock\s+([a-z0-9]{1,2})\b/))return 'Block '+m[1].toUpperCase();
+ if(m=c.match(/\b(main|administration|admin|science|technical|home economics|tech)\s+(building|block)\b/))return cap(m[1]==='admin'?'administration':m[1])+' building';
+ if(m=c.match(/\bstaff\s+(lounge|room|toilets?|bathrooms?)\b/))return 'Staff '+m[1];
+ if(m=c.match(/\b(canteen|kitchen|library|auditorium|assembly hall|hall|chapel|dormitory|dorm|computer lab|laboratory|lab|sick bay|guard house|guardhouse|office|principal'?s office|bursary|workshop|store ?room)\b/))return cap(m[1]);
+ if(m=c.match(/\b(boys'?|girls'?|student|students'?)?\s*(bathrooms?|toilets?|washrooms?|restrooms?|sanitary block)\b/))return cap(((m[1]||'')+' '+m[2]).trim().replace(/'/g,''));
+ if(m=c.match(/\b(parking lot|car ?park|parking area|driveway|walkways?|playfield|play field|basketball court|court|perimeter fence|fence|boundary wall|gate)\b/))return cap(m[1]);
+ if(m=c.match(/\b([a-z]+)\s+(building|block|wing)\b/))return cap(m[1]+' '+m[2]);
+ return ''}
+const qtyIn=c=>{const m=c.match(/\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty)\s+(new\s+)?(air|ac|a\/c|split|fridges?|refrigerators?|units?|doors?|windows?|toilets?|wc|basins?|sinks?|fans?|lights?|tanks?|computers?|desks?|chairs?)/i);return m?(NUMW[m[1].toLowerCase()]||+m[1]||''):''};
+// work recognisers: each returns lines [description, unit, qty]
+const WORK=[
+ [/roof.*(taking it off|taken off|blown off|completely|destroyed|lost|gone|ripped off|removed)|(taking|took|blew|blown|ripped).*roof.*off|roof.*off\b/,c=>[['Clear away remaining damaged roof members, sheeting and debris; cart away','m2'],['Supply and erect new timber roof structure (rafters, purlins, wall plates) treated, with hurricane straps','m2'],['Supply and fix 26 ga zinc roof sheeting complete with fixings','m2'],['Supply and fix ridge capping and flashings','m'],['Supply and fix fascia and barge boards','m'],['Supply and fix gutters and downpipes','m']],'roof'],
+ [/(concrete\s+)?(roof\s+)?slab.*leak|leak.*slab|slab roof/,c=>[['Clean and prepare concrete roof slab surface','m2'],['Cut out and seal cracks in roof slab','m'],['Supply and apply waterproofing membrane to concrete roof slab','m2'],['Make good damaged ceiling / soffit finishes below','m2']],'slab'],
+ [/roof/,c=>[['Strip off damaged roof sheeting and cart away','m2'],['Supply and fix new 26 ga zinc roof sheeting complete with fixings','m2'],['Repair or replace damaged purlins and rafters','m'],['Supply and fix ridge capping and flashings','m'],['Repair or replace gutters and downpipes','m']],'roof'],
+ [/air ?condition|a\/c\b|\bac units?|split units?/,c=>[[`Supply and install split air-conditioning unit (capacity to be confirmed) complete with drainage`,'nr',qtyIn(c)],['Electrical supply circuit and isolator for air-conditioning unit','nr',qtyIn(c)]],'ac'],
+ [/fridge|refrigerator/,c=>[['Supply and install refrigerator (model to be confirmed)','nr',qtyIn(c)],['Remove and dispose of existing refrigerator','nr',qtyIn(c)]],'fridge'],
+ [/pav(e|ing)|asphalt|tarmac|resurface/,c=>[['Clear site, excavate and prepare subgrade','m2'],['Supply, lay and compact marl sub-base 150 mm','m3'],['Supply and lay asphaltic concrete paving 50 mm','m2'],['Line marking to parking bays','m']],'pave'],
+ [/bathroom|toilet|washroom|restroom|sanitary/,c=>[['Remove damaged sanitary fittings and cart away','nr'],['Supply and install water closet suite complete','nr'],['Supply and install wash hand basin complete','nr'],['Repair water supply and waste pipework','m'],['Supply and lay ceramic wall and floor tiling','m2']],'wc'],
+ [/window|louvre|glaz/,c=>[['Remove damaged windows','nr'],['Supply and install new windows complete','nr',qtyIn(c)]],'win'],
+ [/\bdoors?\b/,c=>[['Remove damaged doors','nr'],['Supply and hang new doors complete with frames and ironmongery','nr',qtyIn(c)]],'door'],
+ [/ceiling/,c=>[['Remove damaged ceiling','m2'],['Supply and fix new ceiling complete','m2']],'ceil'],
+ [/floor|tile|tiling/,c=>[['Remove damaged floor finish','m2'],['Supply and lay new floor finish','m2']],'floor'],
+ [/crack|wall|block ?work|masonry/,c=>[['Cut out cracked blockwork and make good','m2'],['Repair cracks and re-plaster','m2']],'wall'],
+ [/electric|wiring|lights?\b|lighting|power|socket/,c=>[['Supply and install wiring, switches and light fittings','sum'],['Test, certify and obtain inspection','sum']],'elec'],
+ [/drain|flood|culvert|gully|sewer|septic/,c=>[['Clear and desilt existing drains','m'],['Construct or repair concrete drains','m']],'drain'],
+ [/fenc|gate|boundary/,c=>[['Remove damaged fencing','m'],['Supply and install new fencing','m'],['Supply and hang gates','nr']],'fence'],
+ [/plumb|pipe|water tank|tank/,c=>[['Repair water supply pipework','m'],['Supply and install water storage tank','nr',qtyIn(c)]],'plumb']];
+function briefScope(brief,doc){const text=tidyBrief(brief+' '+(doc||''));const clauses=text.split(/[,;\n.]+|\s+(?:and|also)\s+(?=(?:damage|replace|paint|pave|put|install|repair|upgrade|general|fix|construct|remove|supply|re-?roof))/i).map(x=>x.trim()).filter(x=>x.length>2);
+ const secs=[],by={},damaged=new Set();let cur='',globalPaint=false;const sec=n=>by[n]||(by[n]=(secs.push({heading:n,items:[],done:new Set()}),secs[secs.length-1]));
+ const add=(s,lines,key)=>{if(key&&s.done.has(key))return;if(key)s.done.add(key);lines.forEach(([d,u,q])=>{if(!s.items.some(i=>i.description===d))s.items.push({description:d,unit:u,qty:q?String(q):''})})};
+ clauses.forEach(c=>{const lc=c.toLowerCase();const pl=placeOf(lc);if(pl)cur=pl;
+  if(/paint/.test(lc)&&/(all|damaged|affected|areas|throughout|everywhere)/.test(lc)&&!pl){globalPaint=true;return}
+  const s=cur?sec(cur):sec('General works');let hit=false;
+  for(const [re,fn,key] of WORK){if(re.test(lc)){if(key==='roof'&&s.done.has('roof'))continue;add(s,fn(lc),key);hit=true;if(key==='roof'||key==='slab')damaged.add(s.heading);if(key!=='ac'&&key!=='fridge')break}}
+  if(/paint/.test(lc)&&!globalPaint){add(s,[['Prepare surfaces and apply paint system','m2']],'paint');hit=true}
+  if(/upgrade|refurbish|renovat/.test(lc)&&!s.items.length){add(s,[['Prepare and repaint walls and ceilings','m2']],'paint');hit=true}
+  if(/damage/.test(lc))damaged.add(s.heading);
+  if(!hit&&c.length>6)add(s,[[`Allow for: ${c.charAt(0).toUpperCase()+c.slice(1)} (to be detailed)`,'sum']])});
+ if(globalPaint){const tgt=secs.filter(s=>damaged.has(s.heading));(tgt.length?tgt:[sec('General works')]).forEach(s=>add(s,[['Prepare surfaces and apply paint system to damaged areas','m2']],'paint'))}
+ const sections=[{heading:'Preliminaries',items:[['Setting out, supervision and site safety','sum'],['Protection of existing works, hoarding, temporary services','sum'],['Removal of rubbish and site clean-up','sum']].map(([d,u])=>({description:d,unit:u,qty:''}))}].concat(secs.filter(s=>s.items.length).map(s=>({heading:s.heading,items:s.items})));
+ const names=secs.filter(s=>s.items.length).map(s=>s.heading);
+ return{summary:names.length?`Works to ${names.length} area${names.length===1?'':'s'}: ${names.join(', ')}. Drafted from your brief — check each heading and line, add anything missing, then measure quantities on site.`:'Starter scope — edit it to suit the site.',
+  sections,assumptions:['Quantities to be measured on site.'],exclusions:[],siteChecks:names.map(n=>`Measure and photograph ${n}`)}}
+
 /* --- scope drafting --- */
 async function scopeDraftRun(){const e=est(),S=scopeOf(e);if(!S.brief.trim()&&!SC.files.length){toast('Add a document or write a short brief first');return}
  SC.busy=true;SC.note='';render();let doc='';const skipped=[];
@@ -583,9 +633,9 @@ BRIEF:\n${S.brief||'(none)'}\nDOCUMENT TEXT:\n${doc||'(none)'}
 Reply with JSON only: {"summary":"2-4 sentences","sections":[{"heading":"...","items":[{"description":"...","unit":"m2","qty":""}]}],"assumptions":["..."],"exclusions":["..."],"siteChecks":["..."]}`,{modelTier:'default'});
    if(pj&&Array.isArray(pj.sections))result={summary:pj.summary||'',sections:pj.sections.map(s=>({heading:String(s.heading||'Section'),items:(s.items||[]).map(it=>({description:String(it.description||''),unit:tmUnit(it.unit),qty:it.qty==null?'':String(it.qty)}))})),assumptions:pj.assumptions||[],exclusions:pj.exclusions||[],siteChecks:pj.siteChecks||[]}}catch(err){SC.note='The AI could not draft it this time, so a starter scope was used. '}}
  if(!result)result=ex.length?{summary:'Structure taken from your document. Each bullet is one line — add units and quantities.',sections:ex.map(s=>({heading:s.heading,items:s.items.map(i=>({description:i.description,unit:'',qty:''}))})),assumptions:['Quantities to be measured from drawings or on site.'],exclusions:[],siteChecks:[]}
-  :Object.assign(scopeFallback(S.brief,doc),{});
+  :briefScope(S.brief,doc);
  result.sections.forEach(s=>s.items.forEach(i=>{i.unit=tmUnit(i.unit)||guessUnit(i.description)}));
- if(!AI&&!ex.length)SC.note+='Starter scope built from key words in your brief and documents — edit it to suit the site. ';
+ if(!AI&&!ex.length)SC.note+='Drafted from your brief: one heading for each building or area it names, with work lines for each thing it says. Check every line and add what’s missing. ';
  if(skipped.length)SC.note+='Not read: '+skipped.join(', ')+' (photos can’t be measured from). ';
  mut(e=>{const S=scopeOf(e);Object.assign(S,{summary:result.summary,sections:result.sections,assumptions:result.assumptions||[],exclusions:result.exclusions||[],siteChecks:result.siteChecks||[]})});SC.busy=false;render()}
 /* --- scope → bill --- */
@@ -634,7 +684,7 @@ function vScope(e){const S=scopeOf(e),c=calc(e),m=e.meas,J=jobNames(),jn=Object.
   <div class="g2"><label class="f">Title<input data-k="scope" data-f="title" data-fk="sct" value="${esc(S.title)}" placeholder="e.g. Emergency repairs, Frome Technical High School"></label>
   <div class="f"><span style="font-weight:600;font-size:14px">Documents</span><div class="row" style="gap:8px;margin-top:4px"><button class="btn sm" data-act="scfiles">Add site report / scope (Word, PDF, text)</button>${SC.files.length?`<span class="mut" style="font-size:13px">${SC.files.map(f=>esc(f.name)).join(', ')}</span><button class="btn sm" data-act="scclear">Clear</button>`:'<span class="mut" style="font-size:13px">none yet</span>'}</div></div></div>
   <label class="f">Brief — what happened, what the client wants, anything not in the documents<textarea data-k="scope" data-f="brief" data-fk="scb" rows="3">${esc(S.brief)}</textarea></label>
-  <div class="row" style="gap:8px"><button class="btn pri" data-act="scdraft" ${SC.busy?'disabled':''}>${SC.busy?'<span class="spin"></span> Working…':S.sections.length?'Draft it again':'Draft the scope of works'}</button><span class="mut" style="font-size:13px">${AI?'AI drafting is on.':'Without AI: keeps the structure of a scope you upload, or starts from key words in your brief.'}</span></div>
+  <div class="row" style="gap:8px"><button class="btn pri" data-act="scdraft" ${SC.busy?'disabled':''}>${SC.busy?'<span class="spin"></span> Working…':S.sections.length?'Draft it again':'Draft the scope of works'}</button><span class="mut" style="font-size:13px">${AI?'AI drafting is on.':'Keeps the structure of a scope you upload; from a brief, makes one heading per building or area it names. Write the brief as a list: “main building roof blown off, canteen roof damaged, staff lounge 4 AC units…”'}</span></div>
   ${SC.note?`<p style="color:#b45309;font-size:14px;margin:8px 0 0">${esc(SC.note)}</p>`:''}
   ${S.sections.length?`<label class="f" style="margin-top:14px">Summary of the site and the work<textarea data-k="scope" data-f="summary" data-fk="scs" rows="3">${esc(S.summary)}</textarea></label>${S.sections.map(sec).join('')}
   <button class="btn" data-act="scaddsec">Add section</button><div class="g3" style="margin-top:14px">${lists}</div>
@@ -1644,7 +1694,7 @@ document.addEventListener('keydown',ev=>{if(!$('#modal').hidden)return;const inF
 let RW;window.addEventListener('resize',()=>{clearTimeout(RW);RW=setTimeout(()=>{if(VIEW==='tk'&&TK.zoom===0)render()},200)});
 
 /* ---------- self-update (hosted copy checks for a newer version) ---------- */
-const APPVER='20261206214731';let UPD=null;
+const APPVER='20261206220131';let UPD=null;
 async function checkUpdate(){if(!STANDALONE||!/^https?:$/.test(location.protocol)||UPD)return;
  try{const r=await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(new RegExp('const APP'+'VER=.([0-9]+).'));
   if(m&&m[1]!==APPVER&&m[1]!=='dev'){UPD=m[1];if(document.hidden){location.replace(location.pathname+'?v='+UPD);return}
