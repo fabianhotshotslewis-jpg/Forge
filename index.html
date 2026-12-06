@@ -1085,7 +1085,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-act]');i
  switch(a){
  case'view':if(d.v==='bank'){VIEW='lib';LIBTAB='bank'}else{VIEW=d.v;if(d.v==='lib'&&LIBTAB==='bank')LIBTAB='res'}document.body.classList.remove('navopen');FILTER='';if(VIEW==='home'||VIEW==='lib')TK.pts=[];render();window.scrollTo(0,0);break;
  case'newest':askBox('New estimate',[{k:'name',label:'Project name',v:''},{k:'client',label:'Client',v:''},{k:'loc',label:'Location / parish',v:''},{k:'mode',label:'Prepared as',type:'select',v:'contractor',opts:[['contractor','Contractor — pricing a bid'],['qs','QS / client — pre-tender estimate']]},{k:'gfa',label:'Gross floor area m² (optional)',type:'number',v:''},{k:'tpl',label:'Start from',type:'select',v:'blank',opts:Object.entries(TEMPLATES).map(([k,t])=>[k,t.label])}],v=>{
-  if(!v.name.trim()){toast('Give the project a name');return false}const n=newEst({name:v.name.trim(),client:v.client,loc:v.loc,mode:v.mode,gfa:num(v.gfa)});n.sections=fromTemplate(v.tpl);if(v.tpl!=='blank'){n.mk.prel=0;n.dur=v.tpl==='newbuild'?26:12}ESTS[n.id]=n;saveEst(n);CUR=n.id;VIEW='ws';render()},'Create');break;
+  if(!v.name.trim()){toast('Give the project a name');return false}const n=newEst({name:v.name.trim(),client:v.client,loc:v.loc,mode:v.mode,gfa:num(v.gfa)});n.sections=fromTemplate(v.tpl);if(v.tpl!=='blank'){n.mk.prel=0}ESTS[n.id]=n;saveEst(n);CUR=n.id;VIEW='ws';render()},'Create');break;
  case'open':CUR=d.id;VIEW='ws';document.body.classList.remove('navopen');FILTER='';TK.pts=[];render();window.scrollTo(0,0);break;
  case'dupest':{const o=ESTS[d.id],n=clone(o);n.id=uid();n.name=o.name+' (copy)';n.sample=false;n.created=Date.now();n.revs=[];ESTS[n.id]=n;saveEst(n);render();toast('Duplicated');break}
  case'delest':confirmBox(`Delete “${ESTS[d.id].name}”? This removes it from every device.`,'Delete estimate',()=>{delete ESTS[d.id];LS.del('e.'+d.id);LIB.del=[...(LIB.del||[]),d.id].slice(-500);saveLib();writeIndex();cloud('e_'+d.id,null);if(CUR===d.id)CUR=null;render()});break;
@@ -1101,7 +1101,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-act]');i
  case'itemedit':editItem(d.s,d.i);break;
  case'itemdel':mut(()=>{const s=sec();s.items=s.items.filter(i=>i.id!==d.i)});break;
  case'itemmv':mut(()=>{const s=sec(),i=s.items.findIndex(x=>x.id===d.i),j=i+ +d.d;if(j<0||j>=s.items.length)return;[s.items[i],s.items[j]]=[s.items[j],s.items[i]]});break;
- case'addtpl':askBox('Add standard bills',[{k:'tpl',label:'Template',type:'select',v:'repair',opts:Object.entries(TEMPLATES).filter(([k])=>k!=='blank').map(([k,t])=>[k,t.label])}],v=>{const secs=fromTemplate(v.tpl);mut(e=>{e.sections.push(...secs);if(num(e.mk.prel)){e.mk.prel=0}if(!num(e.dur))e.dur=v.tpl==='newbuild'?26:12});toast(`Added ${secs.length} bills. Preliminaries are priced as lump sums item by item (the prelims % is set to 0) — adjust each amount to suit the job.`)},'Add bills');break;
+ case'addtpl':askBox('Add standard bills',[{k:'tpl',label:'Template',type:'select',v:'repair',opts:Object.entries(TEMPLATES).filter(([k])=>k!=='blank').map(([k,t])=>[k,t.label])}],v=>{const secs=fromTemplate(v.tpl);mut(e=>{e.sections.push(...secs);if(num(e.mk.prel)){e.mk.prel=0}});toast(`Added ${secs.length} bills. Preliminaries are priced as lump sums item by item (the prelims % is set to 0) — adjust each amount to suit the job.`)},'Add bills');break;
  case'importbq':importSheet('Import bill of quantities',rows=>importBQ(rows));break;
  case'autoprice':autoPrice();break;
  case'ai':aiAssist();break;
@@ -1210,7 +1210,7 @@ document.addEventListener('keydown',ev=>{if(!$('#modal').hidden)return;const inF
 let RW;window.addEventListener('resize',()=>{clearTimeout(RW);RW=setTimeout(()=>{if(VIEW==='tk'&&TK.zoom===0)render()},200)});
 
 /* ---------- self-update (hosted copy checks for a newer version) ---------- */
-const APPVER='20261206204243';let UPD=null;
+const APPVER='20261206204518';let UPD=null;
 async function checkUpdate(){if(!STANDALONE||!/^https?:$/.test(location.protocol)||UPD)return;
  try{const r=await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(new RegExp('const APP'+'VER=.([0-9]+).'));
   if(m&&m[1]!==APPVER&&m[1]!=='dev'){UPD=m[1];if(document.hidden){location.replace(location.pathname+'?v='+UPD);return}
