@@ -1006,7 +1006,8 @@ function guessHdr(a){let best=0,bi=-1;for(let i=0;i<Math.min(40,a.length);i++){c
 function guessCols(row){const m={},used=new Set();for(const k of['desc','qty','unit','rate','amount','ref']){const i=(row||[]).findIndex((c,j)=>!used.has(j)&&String(c).trim().length<30&&PAT[k].test(String(c).trim()));m[k]=i;if(i>=0)used.add(i)}
  if(m.desc<0&&m.qty<0)return{ref:0,desc:1,qty:2,unit:3,rate:4,amount:5};return m}
 const colName=i=>{let s='';i++;while(i>0){const r=(i-1)%26;s=String.fromCharCode(65+r)+s;i=Math.floor((i-1)/26)}return s};
-async function importSheet(title,cb){const file=await pickFile('.xlsx,.xls,.csv,.ods');if(!file)return;
+async function importSheet(title,cb,allowPdf){const file=await pickFile(allowPdf?'.xlsx,.xls,.csv,.ods,.pdf':'.xlsx,.xls,.csv,.ods');if(!file)return;
+ if(allowPdf&&/\.pdf$/i.test(file.name)){try{toast('Reading the PDF bill…');const rows=await pdfBQRows(file);if(!rows.length){toast('No priced lines found in that PDF — if it is a scan, it needs to be typed or converted to Excel first');return}cb(rows,file.name)}catch(err){toast('Could not read that PDF: '+(err&&err.message||err))}return}
  if(!window.XLSX){toast('The spreadsheet reader is still loading — try again in a moment');return}
  let wb;try{wb=XLSX.read(await file.arrayBuffer(),{type:'array'})}catch{toast('Could not read that file. Save it as .xlsx or .csv and try again.');return}
  let sh=wb.SheetNames[0],aoa,hdr,map;const load=()=>{aoa=XLSX.utils.sheet_to_json(wb.Sheets[sh],{header:1,defval:'',raw:true});hdr=guessHdr(aoa);map=guessCols(aoa[hdr]||[])};load();
@@ -1021,12 +1022,69 @@ async function importSheet(title,cb){const file=await pickFile('.xlsx,.xls,.csv,
    if(!rows.length){toast('No rows found with those columns');return false}cb(rows,file.name)}}],true)}
 let pickRes=null;function pickFile(accept){return new Promise(res=>{const i=$('#fileAny');i.value='';i.accept=accept;pickRes=res;i.click()})}
 $('#fileAny').addEventListener('change',ev=>{const f=ev.target.files[0];if(pickRes){pickRes(f||null);pickRes=null}});
-function importBQ(rows){mut(e=>{let sec=null,n=0;const ensure=()=>{if(!sec){sec={id:uid(),name:'Imported bill',items:[]};e.sections.push(sec)}};
- for(const r of rows){const hasN=r.qty!=null||r.rate!=null||r.amount!=null;
-  if(/carried|brought forward|to summary|collection|^total/i.test(r.desc)&&r.qty==null)continue;
-  if(!hasN&&!r.unit){if(!r.desc)continue;const d=r.desc;if(d.length<=60&&(d===d.toUpperCase()||/^(bill|section|part|element)\b/i.test(d))){sec={id:uid(),name:d,items:[]};e.sections.push(sec);continue}ensure();sec.items.push({id:uid(),ref:r.ref,desc:d,hd:true});continue}
-  ensure();let rate=r.rate;if(rate==null&&r.amount!=null&&r.qty)rate=r.amount/r.qty;sec.items.push(newItem({ref:r.ref,desc:r.desc,unit:r.unit,qty:r.qty||0,rate:rnd(rate||0,2)}));n++}
- moveCont(e);toast(`Imported ${n} items into ${e.sections.length} sections`)})}
+// Read a priced BQ: the printed AMOUNT is the truth — lump sums, amount-only lines and qty×rate slips are all brought in at the amount shown.
+function importBQ(rows){let stated=null,fixes=[];const e0=est();
+ mut(e=>{let sec=null,n=0,priced=0;const ensure=()=>{if(!sec){sec={id:uid(),name:'Imported bill',items:[]};e.sections.push(sec)}};
+ for(const r of rows){const d=String(r.desc||'').trim();
+  if(/^(item|description|qty|unit|rate|amount|\$)$/i.test(d)||(/^description$/i.test(d)&&!r.amount))continue;
+  if(/total (estimated )?(cost|sum)|^total\b|grand total|tender sum/i.test(d)){if(r.amount!=null)stated=r.amount;continue}
+  if(/carried|brought forward|to (general )?summary|collection|^from sheet|^page \d|general summary$/i.test(d))continue;
+  const hasN=r.qty!=null||r.rate!=null||r.amount!=null;
+  if(!hasN&&!r.unit){if(!d)continue;if(d.length<=60&&(d===d.toUpperCase()||/^(bill|section|part|element)\b/i.test(d))){sec={id:uid(),name:d,items:[]};e.sections.push(sec);continue}ensure();sec.items.push({id:uid(),ref:r.ref,desc:d,hd:true});continue}
+  if(!hasN)continue;ensure();let q=r.qty,rate=r.rate,amt=r.amount,unit=r.unit||'';const ps=/\bp\.?\s?s\.?\b|provisional|p\/sum/i.test(unit+' '+d);
+  if(/^p\.?\s?s\.?$|p\/sum/i.test(unit))unit='sum';
+  if(amt!=null&&amt>0){if(!q){q=1;if(!unit||/^(sum|item|ls|l\.s\.)$/i.test(unit))unit=unit||'sum';rate=amt}
+   else if(rate==null||Math.abs(q*rate-amt)>Math.max(1,amt*.0005)){if(rate!=null)fixes.push(`${d.slice(0,60)}: ${qf(q)} × ${money(rate)} = ${money(q*rate)}, BQ shows ${money(amt)}`);rate=amt/q}}
+  else if(rate!=null&&!q&&/sum|item/i.test(unit)){q=1}
+  if(rate!=null||amt!=null)priced++;
+  const it=newItem({ref:r.ref,desc:d||'(no description)',unit,qty:q||0,rate:rnd(rate||0,2)});if(ps)it.kind='ps';sec.items.push(it);n++}
+ moveCont(e);
+ // a priced bill already carries its overheads, profit and tax — don't add ours on top
+ if(n&&priced/n>=.6){['prel','oh','prof','bond','gct'].forEach(k=>e.mk[k]=0);if(e.mk.contMode!=='sum')e.mk.cont=0}
+ e._imp={n,priced,stated,fixes};});
+ const e=est(),c=calc(e),I=e._imp||{};delete e._imp;
+ openModal('BQ imported',`<p style="margin-top:0">Imported <b>${I.n}</b> lines into ${e.sections.length} bills.</p>
+  ${I.priced/I.n>=.6?`<p>This is a <b>priced</b> bill, so TALLYMARK set preliminaries %, overheads, profit, bonds and GCT to <b>0</b> — the rates already include them. Change them on the Summary if this bill needs GCT added.</p>`:''}
+  <table class="mt"><tbody><tr><td>Total of the bills as imported</td><td class="num"><b>${J(c.direct+c.ps)}</b></td></tr>${c.cont?`<tr><td>${contLbl(e)} (moved to the Summary)</td><td class="num">${J(c.cont)}</td></tr>`:''}<tr><td><b>TALLYMARK total</b></td><td class="num"><b>${J(c.total)}</b></td></tr>
+  ${I.stated!=null?`<tr><td>Total printed on the BQ</td><td class="num">${J(I.stated)}</td></tr><tr><td>Difference</td><td class="num" style="color:${Math.abs(c.total-I.stated)<1?'var(--acc)':'#b45309'}"><b>${Math.abs(c.total-I.stated)<1?'none ✓':J(c.total-I.stated)}</b></td></tr>`:''}</tbody></table>
+  ${I.fixes&&I.fixes.length?`<p style="color:#b45309;margin-bottom:4px"><b>${I.fixes.length} line${I.fixes.length===1?'':'s'} where quantity × rate didn’t equal the amount printed</b> — brought in at the printed amount:</p><ul style="font-size:13px;margin-top:0">${I.fixes.slice(0,12).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}`)}
+/* PDF bill → rows, using the QTY / UNIT / RATE column positions on each page */
+async function pdfBQRows(file){if(!window.pdfjsLib)throw new Error('PDF reader still loading');const doc=await pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;const out=[];
+ const money=/^-?[\d,]+(\.\d+)?$/;let cols=null;
+ for(let p=1;p<=doc.numPages;p++){const pg=await doc.getPage(p),tc=await pg.getTextContent();const items=tc.items.filter(t=>t.str.trim()).map(t=>({s:t.str.trim(),x:t.transform[4],y:Math.round(t.transform[5]),w:t.width||0}));
+  const rowsY=[];items.sort((a,b)=>b.y-a.y||a.x-b.x).forEach(t=>{let r=rowsY.find(r=>Math.abs(r.y-t.y)<=3);if(!r){r={y:t.y,t:[]};rowsY.push(r)}r.t.push(t)});
+  rowsY.forEach(r=>r.t.sort((a,b)=>a.x-b.x));
+  const hi=rowsY.findIndex(r=>r.t.some(t=>/^qty$/i.test(t.s))&&r.t.some(t=>/^rate/i.test(t.s)));if(hi>=0){const h=rowsY[hi].t;const fx=re=>{const t=h.find(t=>re.test(t.s));return t?t.x:null};cols={qty:fx(/^qty$/i),unit:fx(/^unit$/i),rate:fx(/^rate/i),desc:fx(/^description$/i)}}
+  if(!cols)continue;const start=hi>=0?hi+1:0;const end=rowsY.findIndex((r,i)=>i>=start&&r.t.some(t=>/carried to|page \d+ of/i.test(t.s)));
+  let pend='',ref='',rowRef='';const minX=Math.min(...items.map(t=>t.x));
+  for(let i=start;i<(end<0?rowsY.length:end+1);i++){const r=rowsY[i];const txt=r.t.map(t=>t.s).join(' ');
+   if(/carried to/i.test(txt)){pend='';ref='';continue}if(/^page \d+ of \d+$/i.test(txt))continue;
+   const D=[],N={};let unit='',sup='';const inUnit=x=>cols.unit!=null&&x>=cols.unit-8&&x<cols.rate-10;
+   r.t.forEach(t=>{const x=t.x;if(inUnit(x)&&/^[23]$/.test(t.s)){if(unit)unit+=t.s;else sup=t.s}
+    else if(cols.qty!=null&&x>=cols.qty-25&&(cols.unit==null||x<cols.unit-8)&&money.test(t.s))N.qty=t.s;
+    else if(inUnit(x)&&!money.test(t.s))unit+=(unit?' ':'')+t.s;
+    else if(x>=cols.rate-30&&money.test(t.s)){if(N.rate==null&&x<cols.rate+60)N.rate=t.s;else N.amount=t.s}
+    else if(x>=cols.rate-30&&!money.test(t.s)&&/sum/i.test(t.s))unit=unit||t.s;
+    else D.push(t)});
+   const last=out[out.length-1];
+   if(sup&&last&&/^m$/i.test(last.unit))last.unit+=sup;
+   if(D.length&&/^[A-Z]{1,2}$/.test(D[0].s)&&(cols.desc!=null?D[0].x<cols.desc-8:D[0].x<=minX+12)){const rf=D.shift().s;if(!pend)ref=rf;else rowRef=rf}
+   const dtxt=D.map(t=>t.s).join(' ').trim();let qty=N.qty!=null?num(N.qty):null,rate=N.rate!=null?num(N.rate):null,amount=N.amount!=null?num(N.amount):null;
+   if(amount==null&&rate!=null&&qty==null){amount=rate;rate=null}
+   const hasN=qty!=null||rate!=null||amount!=null;
+   // an amount printed on the line below its quantity and rate belongs to that line, not a new one
+   if(amount!=null&&qty==null&&rate==null&&last&&last.amount==null&&last.qty!=null&&last.rate!=null&&Math.abs(last.qty*last.rate-amount)<=Math.max(1,amount*.0005)){last.amount=amount;if(dtxt&&!pend)last.desc+=' '+dtxt;continue}
+   const heading=t=>{out.push({ref:'',desc:t,unit:'',qty:null,rate:null,amount:null})};
+   if(!hasN&&!unit){if(!dtxt)continue;
+    if(!pend&&!ref&&/^[a-z(]/.test(dtxt)&&last&&last.qty!=null){last.desc+=' '+dtxt;continue}// wrapped line of the item above
+    const isHead=dtxt.length<=60&&dtxt===dtxt.toUpperCase()&&/[A-Z]/.test(dtxt);
+    if(!ref&&(isHead||/:\s*$/.test(dtxt))){if(pend){heading(pend);pend=''}heading(dtxt);continue}
+    pend+=(pend?' ':'')+dtxt;continue}
+   if(!hasN&&unit&&!dtxt)continue;
+   let desc=(pend+' '+dtxt).trim();if(pend&&!ref&&rowRef&&(pend.split(/\s+/).length<=4||/:\s*$/.test(pend))){heading(pend);desc=dtxt}
+   out.push({ref:ref||rowRef||'',desc,unit:unit.replace(/\s+/g,'').replace(/^M2$/i,'m2').replace(/^M3$/i,'m3').replace(/^N0$/i,'nr').replace(/^NO\.?$/i,'nr'),qty,rate,amount});pend='';ref='';rowRef=''}}
+ return out}
+
 function autoPrice(){const e=est();const res=[];
  mut(e=>{for(const s of e.sections)for(const it of s.items){if(it.hd||it.asm||num(it.rate)||it.kind)continue;
   const u1=normU(it.unit),lump=u1==='sum';
@@ -1554,7 +1612,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-act]');i
  case'addtpl':askBox('Add standard bills',[{k:'tpl',label:'Template',type:'select',v:'repair',opts:Object.entries(TEMPLATES).filter(([k])=>k!=='blank').map(([k,t])=>[k,t.label])}],v=>{let secs=fromTemplate(v.tpl);const need=scopeStages(est());let skipped=[];if(need){skipped=secs.filter(s=>{const st=stageSet(s.name);return !st.some(x=>x===1||x===13||need.has(x))});secs=secs.filter(s=>!skipped.includes(s))}
    let r;mut(e=>{r=placeLines(e,secs.map(s=>({heading:s.name,byHeading:true,items:s.items})));if(num(e.mk.prel)){e.mk.prel=0}});
    toast(need&&!need.size?`Your scope sets the bills, so only Preliminaries and Provisional sums were added (${r.added} lines). Put the scope into the bill from Scope & measurements.`:`Added ${r.added} standard lines${need?` in the ${secs.length} bills your measurements need`:''}${skipped.length?` (left out: ${skipped.map(s=>s.name.replace(BILLNO,'')).join(', ')})`:''}${r.merged+r.skipped?`; ${r.merged+r.skipped} already in the bill`:''}. Preliminaries are lump sums — adjust each amount.`)},'Add bills');break;
- case'importbq':importSheet('Import bill of quantities',rows=>importBQ(rows));break;
+ case'importbq':importSheet('Import bill of quantities',rows=>importBQ(rows),true);break;
  case'autoprice':autoPrice();break;
  case'ai':aiAssist();break;
  case'export':exportMenu();break;
@@ -1695,7 +1753,7 @@ document.addEventListener('keydown',ev=>{if(!$('#modal').hidden)return;const inF
 let RW;window.addEventListener('resize',()=>{clearTimeout(RW);RW=setTimeout(()=>{if(VIEW==='tk'&&TK.zoom===0)render()},200)});
 
 /* ---------- self-update (hosted copy checks for a newer version) ---------- */
-const APPVER='20261206221041';let UPD=null;
+const APPVER='20261208041208';let UPD=null;
 async function checkUpdate(){if(!STANDALONE||!/^https?:$/.test(location.protocol)||UPD)return;
  try{const r=await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(new RegExp('const APP'+'VER=.([0-9]+).'));
   if(m&&m[1]!==APPVER&&m[1]!=='dev'){UPD=m[1];if(document.hidden){location.replace(location.pathname+'?v='+UPD);return}
@@ -1747,7 +1805,7 @@ const HELP=[
 ['Building the bill of quantities',`<ul><li><b>Add section</b> (green button at the top of the bill) creates a new bill at the bottom, e.g. after Preliminaries add Substructure. It jumps there with the name selected — just type the new name. Click a section’s title to rename it; use ↑ ↓ to reorder, ▾ to fold it away, × to delete it.</li><li><b>Add item</b> adds a line. Type the description, quantity and unit straight into the row.</li><li><b>Edit</b> on a row opens the item’s details — how it is priced and where its quantity comes from (see the next topic).</li><li><b>Filter items</b> finds lines by description. <b>Undo</b> (or Ctrl+Z) reverses the last change.</li><li>The black pill at the top shows the net total. The bar along the bottom splits it into labour, materials, plant and subcontract.</li><li>The <b>Mix</b> bar on each row shows that rate’s labour / materials / plant / subcontract split.</li></ul>`],
 ['Pricing an item (Edit)',`<p><b>How it’s priced</b></p><ul><li><b>Rate build-up</b> — pick a build-up from your Cost library (e.g. “Concrete 1:2:4 in strip footings”). The rate updates whenever your resource prices change.</li><li><b>Manual rate</b> — type a rate and say how it splits between labour, materials, plant and subcontract.</li><li>A row showing <b>Missing build-up</b> has no rate yet.</li></ul><p><b>Where the quantity comes from</b></p><ul><li><b>Direct</b> — you type it.</li><li><b>Dimension sheet</b> — add dimension lines (times × length × width × height); they are added up for you, like a QS dim paper.</li><li><b>Takeoff</b> — the quantity comes from measurements on a drawing (see Takeoff).</li></ul><p><b>Type of item</b>: <b>Measured work</b>, <b>Provisional sum</b> or <b>PC sum</b> (with its % for profit &amp; attendance). Provisional and PC sums are kept out of overheads and profit.</p>`],
 ['Auto-price, Market column and RateCheck',`<ul><li><b>Auto-price</b> tries each unpriced item against your rate build-ups first, then the middle of matching real rates in your Rate bank (needs at least 2 with the same unit). A results window lists what it priced and what it couldn’t, and why. Always look over the matches. Lump sums (unit <i>sum</i> or <i>item</i>, e.g. preliminaries) are never guessed — type your amount straight into the <b>Rate</b> box.</li><li>The <b>Market</b> column shows the middle (median) of the real rates in your Rate bank for similar items, brought up to today’s prices. Use it to spot rates that are too high or too low.</li><li><b>Check a rate</b> / <b>RateCheck</b>: type a description, unit and a contractor’s rate. TALLYMARK compares it with your Rate bank and build-ups (allowing for normal contractor overheads and profit) and tells you whether it looks fair, high or low.</li></ul>`],
-['Importing a BQ from Excel',`<ul><li>In the bill: <b>Import BQ</b> reads an Excel bill (GOJ or contractor layout) into sections and items, so you can price it.</li><li>In the Rate bank: <b>Import priced BQ / claim</b> pulls the <i>rates</i> out of a priced bill so they can be reused as market evidence.</li></ul>`],
+['Importing a BQ from Excel',`<ul><li>In the bill: <b>Import BQ</b> reads an Excel <b>or PDF</b> bill (GOJ or contractor layout) into sections and items. For a <b>priced</b> bill the printed amounts are kept exactly: lump sums, amount-only lines and lines where quantity × rate doesn’t match are brought in at the printed amount, contingency goes to the Summary, and TALLYMARK’s own markups and GCT are set to 0. A window then compares TALLYMARK’s total with the total printed on the BQ. Scanned PDFs (pictures of pages) can’t be read — use the Excel version.</li><li>In the Rate bank: <b>Import priced BQ / claim</b> pulls the <i>rates</i> out of a priced bill so they can be reused as market evidence.</li></ul>`],
 ['Alternatives (design changes and options)',`<p>On a section, click <b>Make alternative</b>. Choose whether it <b>replaces</b> that bill if chosen (e.g. concrete roof instead of zinc) or is an <b>extra option</b> on top (e.g. add a covered walkway). Price it like any bill. Switch it in or out at any time — the Summary and printed bills show exactly what it adds or omits.</p>`],
 ['Takeoff — measuring from drawings',`<ol><li>Open the <b>Takeoff</b> screen and click <b>Add drawing</b> (PDF or picture). Use ‹ › to change pages and <b>Fit</b> to see the whole sheet.</li><li><b>Calibrate</b> each page first: click two points whose real distance you know (e.g. a dimensioned wall) and type that length.</li><li>Measure with <b>Length</b>, <b>Area</b>, <b>Count</b> or <b>Wall</b> (wall length × height, minus doors and windows). Click points on the drawing, then <b>Finish (Enter)</b>; <b>Cancel (Esc)</b> abandons it.</li><li><b>Auto-count</b>: draw a box around one symbol (e.g. a light fitting) and TALLYMARK finds the matching ones.</li><li>Link each measurement to a bill item so its quantity follows the drawing.</li><li>New drawing revision? <b>Compare revision</b> lays the new one over the old and highlights what changed.</li></ol><p>Drawings are saved on the computer they were added on. To also keep them in the cloud, run the drawing-storage SQL once (Settings → Cloud &amp; data).</p>`],
 ['Summary — markups, totals and revisions',`<ul><li><b>Project</b>: floor area (gives cost per m²), <b>contract duration</b> in weeks (used for the cash-flow forecast), and the mode.</li><li><b>Markups</b>: preliminaries %, overheads %, profit %, contingency %, bonds &amp; insurance %, GCT %. <b>General contingency</b> is added to the project cost on its own line — never put it in the bill as an item. Choose <b>Sum (J$)</b> for a plain amount or <b>% of cost</b>. New estimates start at the % in <b>Settings → Defaults</b>. They are applied in that order. Contractor profit is normally 20–35% <i>after</i> all costs are worked out.</li><li><b>What-if prices</b>: raise or lower labour, materials, plant or subcontract by a % to test the effect.</li><li><b>Cash-flow forecast</b>: month-by-month spend (needs the duration).</li><li><b>Save revision</b> keeps a snapshot so you can see how the price moved. <b>Freeze pricing</b> locks the rates so later Cost library changes don’t alter this estimate.</li></ul>`],
