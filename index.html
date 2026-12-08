@@ -1001,24 +1001,26 @@ function editItem(sid,iid){const e=est(),s=e.sections.find(x=>x.id===sid),orig=s
    if(t.src==='qty')t.qty=num(t.qty);mut(()=>Object.assign(orig,t))}}],true)}
 
 /* ---------- sheet import (BQ / tenders) ---------- */
-const PAT={ref:/^(item|ref|no\.?|#|code|item no\.?)$/i,desc:/desc|particular/i,unit:/^(unit|units|uom)$/i,qty:/qty|quant/i,rate:/rate|price/i,amount:/amount|total|value/i};
+const PAT={ref:/^(item|ref|no\.?|#|code|item no\.?)$/i,desc:/desc|particular/i,unit:/^(unit|units|uom)$/i,qty:/qty|quant/i,rate:/rate|price/i,amount:/amount|total|value|^\(?j?\$\)?$|^jmd$|^cost$/i};
 function guessHdr(a){let best=0,bi=-1;for(let i=0;i<Math.min(40,a.length);i++){const r=a[i].map(v=>String(v).trim());let s=0;for(const k in PAT)if(r.some(c=>c&&c.length<30&&PAT[k].test(c)))s++;if(s>best){best=s;bi=i}}return best>=2?bi:-1}
-function guessCols(row){const m={},used=new Set();for(const k of['desc','qty','unit','rate','amount','ref']){const i=(row||[]).findIndex((c,j)=>!used.has(j)&&String(c).trim().length<30&&PAT[k].test(String(c).trim()));m[k]=i;if(i>=0)used.add(i)}
+function guessCols(row,aoa,hdr){const m={},used=new Set();for(const k of['desc','qty','unit','rate','amount','ref']){const i=(row||[]).findIndex((c,j)=>!used.has(j)&&String(c).trim().length<30&&PAT[k].test(String(c).trim()));m[k]=i;if(i>=0)used.add(i)}
+ if(aoa&&m.amount<0){const body=aoa.slice((hdr||0)+1,(hdr||0)+300),w=Math.max(0,...body.map(r=>r.length));let best=-1,bc=0;for(let j=Math.max(m.rate,m.qty,0)+1;j<w;j++){if(used.has(j))continue;const c=body.filter(r=>typeof r[j]==='number'||/^[\d,]+(\.\d+)?$/.test(String(r[j]).trim())).length;if(c>bc){bc=c;best=j}}if(bc>=3){m.amount=best;used.add(best)}}
  if(m.desc<0&&m.qty<0)return{ref:0,desc:1,qty:2,unit:3,rate:4,amount:5};return m}
 const colName=i=>{let s='';i++;while(i>0){const r=(i-1)%26;s=String.fromCharCode(65+r)+s;i=Math.floor((i-1)/26)}return s};
 async function importSheet(title,cb,allowPdf){const file=await pickFile(allowPdf?'.xlsx,.xls,.csv,.ods,.pdf':'.xlsx,.xls,.csv,.ods');if(!file)return;
  if(allowPdf&&/\.pdf$/i.test(file.name)){try{toast('Reading the PDF bill…');const rows=await pdfBQRows(file);if(!rows.length){toast('No priced lines found in that PDF — if it is a scan, it needs to be typed or converted to Excel first');return}cb(rows,file.name)}catch(err){toast('Could not read that PDF: '+(err&&err.message||err))}return}
  if(!window.XLSX){toast('The spreadsheet reader is still loading — try again in a moment');return}
  let wb;try{wb=XLSX.read(await file.arrayBuffer(),{type:'array'})}catch{toast('Could not read that file. Save it as .xlsx or .csv and try again.');return}
- let sh=wb.SheetNames[0],aoa,hdr,map;const load=()=>{aoa=XLSX.utils.sheet_to_json(wb.Sheets[sh],{header:1,defval:'',raw:true});hdr=guessHdr(aoa);map=guessCols(aoa[hdr]||[])};load();
+ let sh=wb.SheetNames[0],aoa,hdr,map;const load=()=>{aoa=XLSX.utils.sheet_to_json(wb.Sheets[sh],{header:1,defval:'',raw:true});hdr=guessHdr(aoa);map=guessCols(aoa[hdr]||[],aoa,hdr)};load();let allSheets=wb.SheetNames.length>1;
  const F=[['ref','Item ref'],['desc','Description'],['unit','Unit'],['qty','Quantity'],['rate','Rate'],['amount','Amount']];
  const body=()=>{const width=Math.max(...aoa.slice(0,60).map(r=>r.length),1);const hrow=aoa[hdr]||[];const opts=v=>`<option value="-1">—</option>`+Array.from({length:width},(_,i)=>`<option value="${i}" ${i==v?'selected':''}>${colName(i)}${hrow[i]?' · '+esc(String(hrow[i]).slice(0,24)):''}</option>`).join('');
   const prev=aoa.slice(hdr+1).filter(r=>r.some(v=>v!=='')).slice(0,8);
-  return `<p class="mut">${esc(file.name)} — check the columns TALLYMARK detected, then import.</p><div class="g2">${wb.SheetNames.length>1?`<label class="f">Sheet<select data-x="sheet">${wb.SheetNames.map(n=>`<option ${n===sh?'selected':''}>${esc(n)}</option>`).join('')}</select></label>`:''}<label class="f">Header row (0 = none)<input data-x="hdr" type="number" min="0" value="${hdr+1}"></label></div>
+  return `<p class="mut">${esc(file.name)} — check the columns TALLYMARK detected, then import.</p><div class="g2">${wb.SheetNames.length>1?`<label class="f" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" data-x="all" ${allSheets?'checked':''} style="width:auto;min-height:0"> Import all ${wb.SheetNames.length} sheets (one bill per sheet is common)</label><label class="f">Sheet<select data-x="sheet">${wb.SheetNames.map(n=>`<option ${n===sh?'selected':''}>${esc(n)}</option>`).join('')}</select></label>`:''}<label class="f">Header row (0 = none)<input data-x="hdr" type="number" min="0" value="${hdr+1}"></label></div>
   <div class="g2">${F.map(([k,l])=>`<label class="f">${l}<select data-x="col" data-c="${k}">${opts(map[k])}</select></label>`).join('')}</div>
   <div class="scroll"><table class="mt"><thead><tr>${F.map(([,l])=>`<th>${l}</th>`).join('')}</tr></thead><tbody>${prev.map(r=>`<tr>${F.map(([k])=>`<td>${esc(map[k]>=0?String(r[map[k]]).slice(0,60):'')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`};
- openModal(title,'',m=>{m.body.innerHTML=body();m.body.addEventListener('change',ev=>{const x=ev.target.dataset.x;if(x==='sheet'){sh=ev.target.value;load()}else if(x==='hdr'){hdr=Math.max(0,num(ev.target.value))-1}else if(x==='col'){map[ev.target.dataset.c]=+ev.target.value}m.body.innerHTML=body()})},
-  [{label:'Import',primary:true,fn:()=>{const g=(r,k)=>map[k]>=0?r[map[k]]:'';const rows=aoa.slice(hdr+1).map(r=>({ref:String(g(r,'ref')).trim(),desc:String(g(r,'desc')).trim(),unit:String(g(r,'unit')).trim(),qty:numN(g(r,'qty')),rate:numN(g(r,'rate')),amount:numN(g(r,'amount'))})).filter(r=>r.desc||r.qty!=null||r.rate!=null||r.amount!=null);
+ openModal(title,'',m=>{m.body.innerHTML=body();m.body.addEventListener('change',ev=>{const x=ev.target.dataset.x;if(x==='all'){allSheets=ev.target.checked;return}if(x==='sheet'){sh=ev.target.value;load()}else if(x==='hdr'){hdr=Math.max(0,num(ev.target.value))-1}else if(x==='col'){map[ev.target.dataset.c]=+ev.target.value}m.body.innerHTML=body()})},
+  [{label:'Import',primary:true,fn:()=>{const take=(A,H,M)=>{const g=(r,k)=>M[k]>=0?r[M[k]]:'';return A.slice(H+1).map(r=>({ref:String(g(r,'ref')).trim(),desc:String(g(r,'desc')).trim(),unit:String(g(r,'unit')).trim(),qty:numN(g(r,'qty')),rate:numN(g(r,'rate')),amount:numN(g(r,'amount'))})).filter(r=>r.desc||r.qty!=null||r.rate!=null||r.amount!=null)};
+   let rows=[];if(allSheets&&wb.SheetNames.length>1){wb.SheetNames.forEach(n=>{if(n===sh){rows=rows.concat(take(aoa,hdr,map));return}const A=XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,defval:'',raw:true}),H=guessHdr(A);if(H<0)return;const M=guessCols(A[H]||[],A,H);if(M.desc<0)return;rows=rows.concat(take(A,H,M))})}else rows=take(aoa,hdr,map);
    if(!rows.length){toast('No rows found with those columns');return false}cb(rows,file.name)}}],true)}
 let pickRes=null;function pickFile(accept){return new Promise(res=>{const i=$('#fileAny');i.value='';i.accept=accept;pickRes=res;i.click()})}
 $('#fileAny').addEventListener('change',ev=>{const f=ev.target.files[0];if(pickRes){pickRes(f||null);pickRes=null}});
@@ -1043,11 +1045,11 @@ function importBQ(rows){let stated=null,fixes=[];const e0=est();
  if(n&&priced/n>=.6){['prel','oh','prof','bond','gct'].forEach(k=>e.mk[k]=0);if(e.mk.contMode!=='sum')e.mk.cont=0}
  e._imp={n,priced,stated,fixes};});
  const e=est(),c=calc(e),I=e._imp||{};delete e._imp;
- openModal('BQ imported',`<p style="margin-top:0">Imported <b>${I.n}</b> lines into ${e.sections.length} bills.</p>
+ setTimeout(()=>openModal('BQ imported',`<p style="margin-top:0">Imported <b>${I.n}</b> lines into ${e.sections.length} bills.</p>
   ${I.priced/I.n>=.6?`<p>This is a <b>priced</b> bill, so TALLYMARK set preliminaries %, overheads, profit, bonds and GCT to <b>0</b> — the rates already include them. Change them on the Summary if this bill needs GCT added.</p>`:''}
   <table class="mt"><tbody><tr><td>Total of the bills as imported</td><td class="num"><b>${J(c.direct+c.ps)}</b></td></tr>${c.cont?`<tr><td>${contLbl(e)} (moved to the Summary)</td><td class="num">${J(c.cont)}</td></tr>`:''}<tr><td><b>TALLYMARK total</b></td><td class="num"><b>${J(c.total)}</b></td></tr>
   ${I.stated!=null?`<tr><td>Total printed on the BQ</td><td class="num">${J(I.stated)}</td></tr><tr><td>Difference</td><td class="num" style="color:${Math.abs(c.total-I.stated)<1?'var(--acc)':'#b45309'}"><b>${Math.abs(c.total-I.stated)<1?'none ✓':J(c.total-I.stated)}</b></td></tr>`:''}</tbody></table>
-  ${I.fixes&&I.fixes.length?`<p style="color:#b45309;margin-bottom:4px"><b>${I.fixes.length} line${I.fixes.length===1?'':'s'} where quantity × rate didn’t equal the amount printed</b> — brought in at the printed amount:</p><ul style="font-size:13px;margin-top:0">${I.fixes.slice(0,12).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}`)}
+  ${I.fixes&&I.fixes.length?`<p style="color:#b45309;margin-bottom:4px"><b>${I.fixes.length} line${I.fixes.length===1?'':'s'} where quantity × rate didn’t equal the amount printed</b> — brought in at the printed amount:</p><ul style="font-size:13px;margin-top:0">${I.fixes.slice(0,12).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}`),80)}
 /* PDF bill → rows, using the QTY / UNIT / RATE column positions on each page */
 async function pdfBQRows(file){if(!window.pdfjsLib)throw new Error('PDF reader still loading');const doc=await pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;const out=[];
  const money=/^-?[\d,]+(\.\d+)?$/;let cols=null;
@@ -1753,7 +1755,7 @@ document.addEventListener('keydown',ev=>{if(!$('#modal').hidden)return;const inF
 let RW;window.addEventListener('resize',()=>{clearTimeout(RW);RW=setTimeout(()=>{if(VIEW==='tk'&&TK.zoom===0)render()},200)});
 
 /* ---------- self-update (hosted copy checks for a newer version) ---------- */
-const APPVER='20261208041208';let UPD=null;
+const APPVER='20261208043407';let UPD=null;
 async function checkUpdate(){if(!STANDALONE||!/^https?:$/.test(location.protocol)||UPD)return;
  try{const r=await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(new RegExp('const APP'+'VER=.([0-9]+).'));
   if(m&&m[1]!==APPVER&&m[1]!=='dev'){UPD=m[1];if(document.hidden){location.replace(location.pathname+'?v='+UPD);return}
