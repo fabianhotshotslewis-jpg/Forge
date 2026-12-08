@@ -1011,28 +1011,31 @@ async function importSheet(title,cb,allowPdf){const file=await pickFile(allowPdf
  if(allowPdf&&/\.pdf$/i.test(file.name)){try{toast('Reading the PDF bill…');const rows=await pdfBQRows(file);if(!rows.length){toast('No priced lines found in that PDF — if it is a scan, it needs to be typed or converted to Excel first');return}cb(rows,file.name)}catch(err){toast('Could not read that PDF: '+(err&&err.message||err))}return}
  if(!window.XLSX){toast('The spreadsheet reader is still loading — try again in a moment');return}
  let wb;try{wb=XLSX.read(await file.arrayBuffer(),{type:'array'})}catch{toast('Could not read that file. Save it as .xlsx or .csv and try again.');return}
- let sh=wb.SheetNames[0],aoa,hdr,map;const load=()=>{aoa=XLSX.utils.sheet_to_json(wb.Sheets[sh],{header:1,defval:'',raw:true});hdr=guessHdr(aoa);map=guessCols(aoa[hdr]||[],aoa,hdr)};load();let allSheets=wb.SheetNames.length>1;
+ let sh=wb.SheetNames.find(n=>!/claim|valuation|ipc|payment|certificate|variation|interim|cert\b|account/i.test(n))||wb.SheetNames[0],aoa,hdr,map;const load=()=>{aoa=XLSX.utils.sheet_to_json(wb.Sheets[sh],{header:1,defval:'',raw:true});hdr=guessHdr(aoa);map=guessCols(aoa[hdr]||[],aoa,hdr)};load();const notBill=n=>/claim|valuation|ipc|payment|certificate|variation|interim|cert\b|account/i.test(n);let allSheets=wb.SheetNames.filter(n=>!notBill(n)).length>1;
  const F=[['ref','Item ref'],['desc','Description'],['unit','Unit'],['qty','Quantity'],['rate','Rate'],['amount','Amount']];
  const body=()=>{const width=Math.max(...aoa.slice(0,60).map(r=>r.length),1);const hrow=aoa[hdr]||[];const opts=v=>`<option value="-1">—</option>`+Array.from({length:width},(_,i)=>`<option value="${i}" ${i==v?'selected':''}>${colName(i)}${hrow[i]?' · '+esc(String(hrow[i]).slice(0,24)):''}</option>`).join('');
   const prev=aoa.slice(hdr+1).filter(r=>r.some(v=>v!=='')).slice(0,8);
-  return `<p class="mut">${esc(file.name)} — check the columns TALLYMARK detected, then import.</p><div class="g2">${wb.SheetNames.length>1?`<label class="f" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" data-x="all" ${allSheets?'checked':''} style="width:auto;min-height:0"> Import all ${wb.SheetNames.length} sheets (one bill per sheet is common)</label><label class="f">Sheet<select data-x="sheet">${wb.SheetNames.map(n=>`<option ${n===sh?'selected':''}>${esc(n)}</option>`).join('')}</select></label>`:''}<label class="f">Header row (0 = none)<input data-x="hdr" type="number" min="0" value="${hdr+1}"></label></div>
+  return `<p class="mut">${esc(file.name)} — check the columns TALLYMARK detected, then import.</p><div class="g2">${wb.SheetNames.filter(n=>!notBill(n)).length<=1&&wb.SheetNames.some(notBill)?`<p class="mut" style="margin:0;font-size:13px">Not imported: ${wb.SheetNames.filter(notBill).map(esc).join(', ')} (claim / valuation sheets)</p>`:''}${wb.SheetNames.filter(n=>!notBill(n)).length>1?`<label class="f" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" data-x="all" ${allSheets?'checked':''} style="width:auto;min-height:0"> Import all ${wb.SheetNames.filter(n=>!notBill(n)).length} bill sheets (one bill per sheet is common)${wb.SheetNames.some(notBill)?` — skipping ${wb.SheetNames.filter(notBill).map(esc).join(', ')}`:''}</label>`:''}${wb.SheetNames.length>1?`<label class="f">Sheet<select data-x="sheet">${wb.SheetNames.map(n=>`<option ${n===sh?'selected':''}>${esc(n)}</option>`).join('')}</select></label>`:''}<label class="f">Header row (0 = none)<input data-x="hdr" type="number" min="0" value="${hdr+1}"></label></div>
   <div class="g2">${F.map(([k,l])=>`<label class="f">${l}<select data-x="col" data-c="${k}">${opts(map[k])}</select></label>`).join('')}</div>
   <div class="scroll"><table class="mt"><thead><tr>${F.map(([,l])=>`<th>${l}</th>`).join('')}</tr></thead><tbody>${prev.map(r=>`<tr>${F.map(([k])=>`<td>${esc(map[k]>=0?String(r[map[k]]).slice(0,60):'')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`};
  openModal(title,'',m=>{m.body.innerHTML=body();m.body.addEventListener('change',ev=>{const x=ev.target.dataset.x;if(x==='all'){allSheets=ev.target.checked;return}if(x==='sheet'){sh=ev.target.value;load()}else if(x==='hdr'){hdr=Math.max(0,num(ev.target.value))-1}else if(x==='col'){map[ev.target.dataset.c]=+ev.target.value}m.body.innerHTML=body()})},
   [{label:'Import',primary:true,fn:()=>{const take=(A,H,M)=>{const g=(r,k)=>M[k]>=0?r[M[k]]:'';return A.slice(H+1).map(r=>({ref:String(g(r,'ref')).trim(),desc:String(g(r,'desc')).trim(),unit:String(g(r,'unit')).trim(),qty:numN(g(r,'qty')),rate:numN(g(r,'rate')),amount:numN(g(r,'amount'))})).filter(r=>r.desc||r.qty!=null||r.rate!=null||r.amount!=null)};
-   let rows=[];if(allSheets&&wb.SheetNames.length>1){wb.SheetNames.forEach(n=>{if(n===sh){rows=rows.concat(take(aoa,hdr,map));return}const A=XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,defval:'',raw:true}),H=guessHdr(A);if(H<0)return;const M=guessCols(A[H]||[],A,H);if(M.desc<0)return;rows=rows.concat(take(A,H,M))})}else rows=take(aoa,hdr,map);
+   let rows=[];if(allSheets&&wb.SheetNames.length>1){wb.SheetNames.forEach(n=>{if(n===sh){rows=rows.concat(take(aoa,hdr,map));return}if(notBill(n))return;const A=XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,defval:'',raw:true}),H=guessHdr(A);if(H<0)return;const M=guessCols(A[H]||[],A,H);if(M.desc<0)return;rows=rows.concat(take(A,H,M))})}else rows=take(aoa,hdr,map);
    if(!rows.length){toast('No rows found with those columns');return false}cb(rows,file.name)}}],true)}
 let pickRes=null;function pickFile(accept){return new Promise(res=>{const i=$('#fileAny');i.value='';i.accept=accept;pickRes=res;i.click()})}
 $('#fileAny').addEventListener('change',ev=>{const f=ev.target.files[0];if(pickRes){pickRes(f||null);pickRes=null}});
 // Read a priced BQ: the printed AMOUNT is the truth — lump sums, amount-only lines and qty×rate slips are all brought in at the amount shown.
-function importBQ(rows){let stated=null,fixes=[];const e0=est();
+function importBQ(rows){let stated=null,fixes=[],inSum=false;const e0=est();
  mut(e=>{let sec=null,n=0,priced=0;const ensure=()=>{if(!sec){sec={id:uid(),name:'Imported bill',items:[]};e.sections.push(sec)}};
- for(const r of rows){const d=String(r.desc||'').trim();
+ for(let r of rows){const d=String(r.desc||'').trim();
   if(/^(item|description|qty|unit|rate|amount|\$)$/i.test(d)||(/^description$/i.test(d)&&!r.amount))continue;
   if(/total (estimated )?(cost|sum)|^total\b|grand total|tender sum/i.test(d)){if(r.amount!=null)stated=r.amount;continue}
-  if(/carried|brought forward|to (general )?summary|collection|^from sheet|^page \d|general summary$/i.test(d))continue;
+  if(/carried|brought forward|to (general )?summary|collection|^from sheet|^page \d|general summary$|^sub-?\s?total/i.test(d)){if(/^\s*general summary\s*$/i.test(d))inSum=true;continue}
+  if(/summary( page)?$/i.test(d)&&r.amount==null&&r.qty==null){inSum=true;continue}
+  if(inSum&&r.amount!=null&&r.qty==null&&r.rate==null&&!/contingenc|provisional/i.test(d))continue;
+  if(r.rate==null&&r.amount==null&&!r.unit&&r.qty!=null){r={...r,qty:null}}
   const hasN=r.qty!=null||r.rate!=null||r.amount!=null;
-  if(!hasN&&!r.unit){if(!d)continue;if(d.length<=60&&(d===d.toUpperCase()||/^(bill|section|part|element)\b/i.test(d))){sec={id:uid(),name:d,items:[]};e.sections.push(sec);continue}ensure();sec.items.push({id:uid(),ref:r.ref,desc:d,hd:true});continue}
+  if(!hasN&&!r.unit){if(!d)continue;inSum=false;if(d.length<=60&&(d===d.toUpperCase()||/^(bill|section|part|element)\b/i.test(d))){sec={id:uid(),name:d,items:[]};e.sections.push(sec);continue}ensure();sec.items.push({id:uid(),ref:r.ref,desc:d,hd:true});continue}
   if(!hasN)continue;ensure();let q=r.qty,rate=r.rate,amt=r.amount,unit=r.unit||'';const ps=/\bp\.?\s?s\.?\b|provisional|p\/sum/i.test(unit+' '+d);
   if(/^p\.?\s?s\.?$|p\/sum/i.test(unit))unit='sum';
   if(amt!=null&&amt>0){if(!q){q=1;if(!unit||/^(sum|item|ls|l\.s\.)$/i.test(unit))unit=unit||'sum';rate=amt}
@@ -1755,7 +1758,7 @@ document.addEventListener('keydown',ev=>{if(!$('#modal').hidden)return;const inF
 let RW;window.addEventListener('resize',()=>{clearTimeout(RW);RW=setTimeout(()=>{if(VIEW==='tk'&&TK.zoom===0)render()},200)});
 
 /* ---------- self-update (hosted copy checks for a newer version) ---------- */
-const APPVER='20261208043407';let UPD=null;
+const APPVER='20261208044259';let UPD=null;
 async function checkUpdate(){if(!STANDALONE||!/^https?:$/.test(location.protocol)||UPD)return;
  try{const r=await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(new RegExp('const APP'+'VER=.([0-9]+).'));
   if(m&&m[1]!==APPVER&&m[1]!=='dev'){UPD=m[1];if(document.hidden){location.replace(location.pathname+'?v='+UPD);return}
