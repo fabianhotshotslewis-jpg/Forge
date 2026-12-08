@@ -719,7 +719,7 @@ function scopeWord(e){const S=scopeOf(e),BR=LIB.brand||{};const L=(k,t)=>(S[k]||
 
 /* ---------- Arithmetic check of a BQ as printed: every line, every page total, the summary and the grand total ---------- */
 function bqAudit(rows){const A={lines:0,lineErr:[],pages:[],pageErr:[],sumErr:[],total:null,stated:null,summary:0,hasSummary:false};if(!rows)return A;
- let run=0,page=1,inSum=false,sumTot=0,cnt=0;const tol=v=>Math.max(1,Math.abs(v)*1e-6);
+ let run=0,page=1,inSum=false,sumTot=0,cnt=0;const tol=v=>0.5;
  for(const r of rows){const d=String(r.desc||'').trim();
   if(/^(item|description)$/i.test(d))continue;
   if(/total (estimated )?(cost|sum)|^total\b|grand total|tender sum/i.test(d)){if(r.amount!=null)A.stated=r.amount;continue}
@@ -1884,7 +1884,7 @@ document.addEventListener('keydown',ev=>{if(!$('#modal').hidden)return;const inF
 let RW;window.addEventListener('resize',()=>{clearTimeout(RW);RW=setTimeout(()=>{if(VIEW==='tk'&&TK.zoom===0)render()},200)});
 
 /* ---------- self-update (hosted copy checks for a newer version) ---------- */
-const APPVER='20261208053855';let UPD=null;
+const APPVER='20261208053929';let UPD=null;
 async function checkUpdate(){if(!STANDALONE||!/^https?:$/.test(location.protocol)||UPD)return;
  try{const r=await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(new RegExp('const APP'+'VER=.([0-9]+).'));
   if(m&&m[1]!==APPVER&&m[1]!=='dev'){UPD=m[1];if(document.hidden){location.replace(location.pathname+'?v='+UPD);return}
